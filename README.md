@@ -20,7 +20,8 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
 
 - [x] **1. Setup and auth**: profiles trigger, email login (Google ready, needs OAuth keys), profile name + photo,
       role locked against self-promotion
-- [ ] 2. Organizers and events
+- [x] **2. Organizers and events**: organizer requests + admin approval (RPCs), events with drafts/publish,
+      full-text search, city/date/category filters, banner uploads, admin unpublish
 - [ ] 3. Seat maps and tiers
 - [ ] 4. Holding seats
 - [ ] 5. Live seat map

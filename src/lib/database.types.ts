@@ -37,16 +37,62 @@ export type Database = {
                   Relationships: [
                     
                   ]
-                },"profiles": {
+                },"events": {
                   Row: {
-                    "avatar_url": string | null,"created_at": string,"full_name": string | null,"id": string,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                    "banner_path": string | null,"cancelled_at": string | null,"category": string,"city": string,"created_at": string,"description": string,"first_sale_at": string | null,"fts": unknown,"host_name": string,"id": string,"organizer_id": string,"published_at": string | null,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string,"venue": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "banner_path"?: string | null,"cancelled_at"?: string | null,"category": string,"city": string,"created_at"?: string,"description"?: string,"first_sale_at"?: string | null,"fts"?: never,"host_name": string,"id"?: string,"organizer_id"?: string,"published_at"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string,"venue": string
                   }
                   Update: {
-                    "avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                    "banner_path"?: string | null,"cancelled_at"?: string | null,"category"?: string,"city"?: string,"created_at"?: string,"description"?: string,"first_sale_at"?: string | null,"fts"?: never,"host_name"?: string,"id"?: string,"organizer_id"?: string,"published_at"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string,"venue"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_organizer_id_fkey"
+      columns: ["organizer_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"organizer_requests": {
+                  Row: {
+                    "created_at": string,"id": string,"note": string | null,"org_name": string,"reviewed_at": string | null,"reviewed_by": string | null,"status": Database["public"]['Enums']["request_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"note"?: string | null,"org_name": string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"note"?: string | null,"org_name"?: string,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: Database["public"]['Enums']["request_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "organizer_requests_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "organizer_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "avatar_url": string | null,"created_at": string,"full_name": string | null,"id": string,"org_name": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"org_name"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
+                  }
+                  Update: {
+                    "avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"org_name"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -57,10 +103,74 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "admin_organizer_requests":
+{ Args: { "p_status"?: Database["public"]['Enums']["request_status"] }; Returns: {
+              "avatar_url": string,"created_at": string,"email": string,"full_name": string,"id": string,"note": string,"org_name": string,"reviewed_at": string,"status": Database["public"]['Enums']["request_status"],"user_id": string
+            }[]
+                           },
+"admin_unpublish_event":
+{ Args: { "p_event_id": string }; Returns: {
+              "banner_path": string | null,
+"cancelled_at": string | null,
+"category": string,
+"city": string,
+"created_at": string,
+"description": string,
+"first_sale_at": string | null,
+"fts": unknown,
+"host_name": string,
+"id": string,
+"organizer_id": string,
+"published_at": string | null,
+"starts_at": string,
+"status": Database["public"]['Enums']["event_status"],
+"title": string,
+"updated_at": string,
+"venue": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "events"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"request_organizer":
+{ Args: { "p_note"?: string,"p_org_name": string }; Returns: {
+              "created_at": string,
+"id": string,
+"note": string | null,
+"org_name": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"status": Database["public"]['Enums']["request_status"],
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "organizer_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"review_organizer_request":
+{ Args: { "p_approve": boolean,"p_request_id": string }; Returns: {
+              "created_at": string,
+"id": string,
+"note": string | null,
+"org_name": string,
+"reviewed_at": string | null,
+"reviewed_by": string | null,
+"status": Database["public"]['Enums']["request_status"],
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "organizer_requests"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
-            "user_role": "attendee"|"organizer"|"admin"
+            "event_status": "draft"|"published"|"cancelled","request_status": "pending"|"approved"|"rejected","user_role": "attendee"|"organizer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -180,7 +290,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "user_role": ["attendee", "organizer", "admin"]
+            "event_status": ["draft", "published", "cancelled"],"request_status": ["pending", "approved", "rejected"],"user_role": ["attendee", "organizer", "admin"]
           }
         }
 } as const

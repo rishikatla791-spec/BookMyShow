@@ -205,7 +205,8 @@ anonymous_users = 30
 # Number of sessions that can be refreshed in a 5 minute interval per IP address.
 token_refresh = 150
 # Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
-sign_in_sign_ups = 30
+# Raised for local integration tests, which sign up many users; production is pinned below.
+sign_in_sign_ups = 1000
 # Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
 token_verifications = 30
 # Number of Web3 logins that can be made in a 5 minute interval per IP address.
@@ -442,6 +443,9 @@ additional_redirect_urls = ["https://bookmyshow-chi-umber.vercel.app/**", "http:
 
 # Off until Resend is the SMTP sender (M7): the built-in mailer only reaches team members.
 # The other values pin the hosted defaults so a push changes nothing else.
+[remotes.production.auth.rate_limit]
+sign_in_sign_ups = 30
+
 [remotes.production.auth.email]
 enable_confirmations = false
 max_frequency = "1m0s"

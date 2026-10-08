@@ -7,18 +7,30 @@ import { Logo } from './Logo'
 import { Roll } from './Roll'
 import { Sparkle } from './TicketStub'
 
-const NAV = [{ to: '/', label: 'Events', end: true }]
+type NavItem = { to: string; label: string; end?: boolean }
+
+/** Links depend on who is signed in: attendees can ask to host, organizers manage, admins review. */
+function useNavItems(): NavItem[] {
+  const { profile } = useAuth()
+  const items: NavItem[] = [{ to: '/', label: 'Events', end: true }]
+  if (profile?.role === 'organizer' || profile?.role === 'admin') items.push({ to: '/organizer', label: 'Host' })
+  else items.push({ to: '/organizer/request', label: 'Host events' })
+  if (profile?.role === 'admin') items.push({ to: '/admin', label: 'Admin' })
+  return items
+}
 
 /** Desktop nav: a lilac pill slides to whichever link is active. */
 function NavPills() {
   const { pathname } = useLocation()
+  const items = useNavItems()
   const wrap = useRef<HTMLDivElement>(null)
   const [pill, setPill] = useState<{ x: number; w: number } | null>(null)
+  const signature = items.map((i) => i.to).join('|')
 
   useLayoutEffect(() => {
     const el = wrap.current?.querySelector<HTMLElement>('a[aria-current="page"]')
     setPill(el ? { x: el.offsetLeft, w: el.offsetWidth } : null)
-  }, [pathname])
+  }, [pathname, signature])
 
   return (
     <nav ref={wrap} className="relative hidden items-center gap-1 sm:flex" aria-label="Main">
@@ -27,7 +39,7 @@ function NavPills() {
         className="absolute top-0 left-0 h-full rounded-full border-2 border-ink bg-lilac shadow-hard-sm transition-[translate,width,opacity] duration-300 ease-[cubic-bezier(0.3,1.35,0.5,1)]"
         style={{ translate: `${pill?.x ?? 0}px 0`, width: pill?.w ?? 0, opacity: pill ? 1 : 0 }}
       />
-      {NAV.map((n) => (
+      {items.map((n) => (
         <NavLink key={n.to} to={n.to} end={n.end} className="relative rounded-full px-4 py-1.5 text-sm font-extrabold">
           <Roll>{n.label}</Roll>
         </NavLink>
@@ -61,7 +73,8 @@ function StickerMenu() {
     }
   }, [open])
 
-  const item = 'block rounded-xl border-2 border-transparent px-3 py-2 font-display text-3xl font-extrabold tracking-tight hover:border-ink hover:bg-cream'
+  const item = 'block rounded-xl border-2 border-transparent px-3 py-2 font-display text-3xl font-extrabold tracking-tight hover:border-ink hover:bg-cream aria-[current=page]:bg-lilac aria-[current=page]:border-ink'
+  const items = useNavItems()
 
   return (
     <div ref={root} className="relative sm:hidden">
@@ -84,9 +97,11 @@ function StickerMenu() {
           open ? 'scale-100 rotate-0 opacity-100' : 'pointer-events-none scale-[0.15] -rotate-6 opacity-0'
         }`}
       >
-        <NavLink to="/" end className={item}>
-          Events
-        </NavLink>
+        {items.map((n) => (
+          <NavLink key={n.to} to={n.to} end={n.end} className={item}>
+            {n.label}
+          </NavLink>
+        ))}
         {session ? (
           <>
             <NavLink to="/profile" className={item}>

@@ -37,3 +37,39 @@ export async function signUp(metadata: Record<string, unknown> = {}): Promise<Te
   if (!data.session || !data.user) throw new Error('Expected a session: are email confirmations off locally?')
   return { client, id: data.user.id, email, password }
 }
+
+/** A signed-up user promoted to admin with the secret key (as a seed script would). */
+export async function makeAdmin(): Promise<TestUser> {
+  const user = await signUp({ full_name: 'Test Admin' })
+  await serviceClient().from('profiles').update({ role: 'admin' }).eq('id', user.id).throwOnError()
+  return user
+}
+
+/** Goes through the real flow: request organizer access, an admin approves it. */
+export async function makeOrganizer(admin?: TestUser, orgName = 'Test Club'): Promise<TestUser> {
+  const reviewer = admin ?? (await makeAdmin())
+  const user = await signUp({ full_name: 'Test Organizer' })
+  const { data: req, error } = await user.client.rpc('request_organizer', { p_org_name: orgName })
+  if (error) throw error
+  const { error: reviewError } = await reviewer.client.rpc('review_organizer_request', {
+    p_request_id: req!.id,
+    p_approve: true,
+  })
+  if (reviewError) throw reviewError
+  return user
+}
+
+export function inDays(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString()
+}
+
+export const sampleEvent = (overrides: Record<string, unknown> = {}) => ({
+  title: 'Spring Fest 2027',
+  description: 'Music, food stalls and a battle of the bands.',
+  category: 'fest',
+  city: 'Hyderabad',
+  venue: 'Main Auditorium',
+  host_name: 'Test Club',
+  starts_at: inDays(30),
+  ...overrides,
+})
