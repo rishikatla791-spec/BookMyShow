@@ -116,6 +116,8 @@ function Builder({ eventId, locked, initial, onSaved }: { eventId: string; locke
   async function save() {
     setError(null)
     setSaved(null)
+    const unused = tiers.find((t) => !rows.some((r) => r.tierKey === t.key))
+    if (unused) return setError(`"${unused.name || 'Unnamed tier'}" has no rows. Pick it for a row below, or remove it.`)
     const badPrice = tiers.find((t) => !/^\d+(\.\d{1,2})?$/.test(t.rupees.trim()))
     if (badPrice) return setError(`Enter a price in rupees for ${badPrice.name || 'every tier'} (0 for free)`)
     setBusy(true)
@@ -154,7 +156,10 @@ function Builder({ eventId, locked, initial, onSaved }: { eventId: string; locke
           </div>
           {tiers.map((t) => (
             <div key={t.key} className="grid gap-3 rounded-2xl border-2 border-ink bg-cream p-3 sm:grid-cols-[1fr_9rem_auto_auto] sm:items-center">
-              <input className="input" aria-label="Tier name" value={t.name} maxLength={40} onChange={(e) => updateTier(t.key, { name: e.target.value })} />
+              <div className="flex items-center gap-2">
+                <input className="input" aria-label="Tier name" value={t.name} maxLength={40} onChange={(e) => updateTier(t.key, { name: e.target.value })} />
+                {!rows.some((r) => r.tierKey === t.key) && <span className="tag shrink-0 bg-lemon">no rows yet</span>}
+              </div>
               <label className="relative">
                 <span className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 font-extrabold">₹</span>
                 <input className="input pl-8" aria-label="Price in rupees" inputMode="decimal" value={t.rupees} onChange={(e) => updateTier(t.key, { rupees: e.target.value })} />

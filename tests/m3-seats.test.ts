@@ -83,6 +83,8 @@ describe('M3: building a seat map', () => {
     expect((await save([{ name: 'Gold', price_paise: -1 }], [{ label: 'A', seats: 2, tier: 'Gold' }])).error?.code).toBe('23514')
     expect((await save([{ name: 'Gold', price_paise: 100, color: 'neon' }], [{ label: 'A', seats: 2, tier: 'Gold' }])).error?.code).toBe('23514')
     expect((await save(tiers, [{ label: 'a1', seats: 2, tier: 'Gold' }])).error?.code).toBe('23514')
+    const unusedTier = await save([{ name: 'Gold', price_paise: 50000 }, { name: 'Ghost', price_paise: 20000 }], [{ label: 'A', seats: 2, tier: 'Gold' }])
+    expect(unusedTier.error?.message).toMatch(/Tier "Ghost" has no rows/)
     const big = Array.from({ length: 40 }, (_, i) => ({ label: String.fromCharCode(65 + (i % 26)) + (i >= 26 ? 'A' : ''), seats: 60, tier: 'Gold' }))
     expect((await save(tiers, big)).error?.message).toMatch(/2000/)
 
