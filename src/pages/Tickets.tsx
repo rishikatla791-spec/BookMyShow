@@ -2,9 +2,12 @@ import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { Roll } from '../components/Roll'
 import { TicketCard } from '../components/TicketCard'
+import { TicketQr } from '../components/TicketQr'
 import { TicketStub } from '../components/TicketStub'
 import { formatLongDate, formatPaise, formatTime } from '../lib/format'
 import { groupByEvent, listMyTickets, listRefundsDue } from '../lib/tickets'
+import { supabase } from '../lib/supabase'
+import { downloadTicketImage } from '../lib/ticketImage'
 import { useAsync } from '../lib/useAsync'
 import { useNow } from '../lib/useNow'
 
@@ -18,6 +21,15 @@ export function Tickets() {
   const tickets = useAsync(() => listMyTickets(userId), [userId])
   const refunds = useAsync(() => listRefundsDue(userId), [userId])
   const { upcoming, past } = groupByEvent(tickets.data ?? [], now)
+
+  // One batch call signs every QR path (private bucket: the storage policy only lets you sign your own).
+  const paths = (tickets.data ?? []).map((t) => t.qr_path).filter((p): p is string => Boolean(p))
+  const signed = useAsync(async () => {
+    if (!paths.length) return new Map<string, string>()
+    const { data, error } = await supabase.storage.from('tickets').createSignedUrls(paths, 60 * 60)
+    if (error) throw error
+    return new Map(data.filter((d) => d.signedUrl).map((d) => [d.path!, d.signedUrl]))
+  }, [paths.join('|')])
 
   return (
     <section className="mx-auto max-w-5xl">
@@ -83,7 +95,13 @@ export function Tickets() {
                 </div>
                 <div className="grid gap-5 md:grid-cols-2">
                   {list.map((t) => (
-                    <TicketCard key={t.id} ticket={t} highlight={t.booking_id === justBooked} />
+                    <TicketCard
+                      key={t.id}
+                      ticket={t}
+                      highlight={t.booking_id === justBooked}
+                      qr={<TicketQr code={t.code} signedUrl={t.qr_path ? signed.data?.get(t.qr_path) : null} />}
+                      onDownload={() => downloadTicketImage(t)}
+                    />
                   ))}
                 </div>
               </section>

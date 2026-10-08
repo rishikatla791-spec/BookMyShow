@@ -31,7 +31,8 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
 - [x] **6. Payments**: `create-order` prices held seats in Postgres (browser sends only the event id), Razorpay
       Checkout, `confirm-payment` + `payment-webhook` (HMAC over the raw body) both call one idempotent
       `confirm_booking()`; duplicates impossible (`unique(seat_id)`), late payments become refunds, free events skip payment
-- [ ] 7. Tickets
+- [x] **7. Tickets**: QR PNGs (one per seat, encoding a random code) in a private bucket at `<user_id>/<ticket_id>.png`,
+      signed URLs, ticket download as a 1080x1350 image, confirmation email via a trigger + `pg_net` + Resend
 - [ ] 8. Door check-in and dashboard
 - [ ] 9. Reminders, reviews, deploy
 

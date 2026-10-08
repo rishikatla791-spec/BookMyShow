@@ -3,6 +3,7 @@
 // that amount. Free bookings (₹0) are confirmed right away with no payment step.
 import '@supabase/functions-js/edge-runtime.d.ts'
 import { withSupabase } from '@supabase/server'
+import { issueQrCodesSafely } from '../_shared/tickets.ts'
 import { createRazorpayOrder } from '../_shared/razorpay.ts'
 
 export default {
@@ -25,6 +26,7 @@ export default {
         console.error('confirm free booking failed', confirmError)
         return Response.json({ error: 'Could not confirm the booking' }, { status: 500 })
       }
+      if (status === 'confirmed' || status === 'already_confirmed') await issueQrCodesSafely(ctx.supabaseAdmin, booking.id)
       return Response.json({ free: true, booking_id: booking.id, status })
     }
 

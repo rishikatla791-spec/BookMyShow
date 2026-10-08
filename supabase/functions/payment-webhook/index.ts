@@ -7,6 +7,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts'
 import { withSupabase } from '@supabase/server'
 import { verifyWebhookSignature } from '../_shared/razorpay.ts'
+import { issueQrCodesSafely } from '../_shared/tickets.ts'
 
 type RazorpayWebhook = {
   event?: string
@@ -55,6 +56,11 @@ export default {
       return Response.json({ error: 'Temporary failure' }, { status: 500 }) // Razorpay will retry
     }
     if (status === 'not_found') console.warn('webhook for unknown order', orderId)
+    if (status === 'confirmed' || status === 'already_confirmed') {
+      // QR images now, so the buyer's tickets page has them; the email follows via pg_net.
+      const { data: b } = await ctx.supabaseAdmin.from('bookings').select('id').eq('razorpay_order_id', orderId).single()
+      if (b) await issueQrCodesSafely(ctx.supabaseAdmin, b.id)
+    }
     return Response.json({ status })
   }),
 }

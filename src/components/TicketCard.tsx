@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { formatPaise } from '../lib/format'
 import { tierBg } from '../lib/seats'
 import type { MyTicket } from '../lib/tickets'
@@ -8,7 +8,10 @@ import { SplitFlap } from './SplitFlap'
  * One seat, one stub: perforated between the seat details and the QR, with punched notches.
  * `qr` is the right-hand part (the QR image, from M7).
  */
-export function TicketCard({ ticket, highlight = false, qr }: { ticket: MyTicket; highlight?: boolean; qr?: ReactNode }) {
+type Props = { ticket: MyTicket; highlight?: boolean; qr?: ReactNode; onDownload?: () => Promise<void> }
+
+export function TicketCard({ ticket, highlight = false, qr, onDownload }: Props) {
+  const [saving, setSaving] = useState(false)
   const seat = ticket.seats
   const tier = seat?.price_tiers
   const checkedIn = Boolean(ticket.checked_in_at)
@@ -28,7 +31,27 @@ export function TicketCard({ ticket, highlight = false, qr }: { ticket: MyTicket
           <SplitFlap text={`ROW ${seat?.row_label ?? '?'}`} className="text-3xl" />
           <SplitFlap text={`SEAT ${seat?.seat_number ?? '?'}`} className="text-lg" delay={300} />
         </div>
-        <span className="font-mono text-[0.65rem] font-bold tracking-wider opacity-70">#{ticket.code.slice(0, 8).toUpperCase()}</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-mono text-[0.65rem] font-bold tracking-wider opacity-70">#{ticket.code.slice(0, 8).toUpperCase()}</span>
+          {onDownload && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={async () => {
+                setSaving(true)
+                try {
+                  await onDownload()
+                } finally {
+                  setSaving(false)
+                }
+              }}
+              className="btn btn-quiet min-h-8 rounded-full px-3 text-xs"
+            >
+              {saving && <span className="spinner" aria-hidden="true" />}
+              Save image
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Perforation with punched notches */}

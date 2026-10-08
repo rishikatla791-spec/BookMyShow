@@ -5,6 +5,7 @@
 // arrives second is a no-op.
 import '@supabase/functions-js/edge-runtime.d.ts'
 import { withSupabase } from '@supabase/server'
+import { issueQrCodesSafely } from '../_shared/tickets.ts'
 import { verifyPaymentSignature } from '../_shared/razorpay.ts'
 
 export default {
@@ -37,6 +38,7 @@ export default {
       console.error('confirm_booking failed', error)
       return Response.json({ error: 'Could not confirm the booking' }, { status: 500 })
     }
+    if (status === 'confirmed' || status === 'already_confirmed') await issueQrCodesSafely(ctx.supabaseAdmin, booking.id)
     return Response.json({ booking_id: booking.id, status })
   }),
 }
