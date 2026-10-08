@@ -1,18 +1,33 @@
+import { useSearchParams } from 'react-router'
+import { SearchBar } from '../components/SearchBar'
+import { Sparkle, TicketStub } from '../components/TicketStub'
+import { findCategory } from '../lib/categories'
+
 export function Home() {
+  const [params] = useSearchParams()
+  const q = params.get('q')
+  const cat = findCategory(params.get('cat'))
+  const filtered = Boolean(q || cat)
+
   return (
     <section>
-      <h1 className="text-3xl sm:text-4xl">Events</h1>
-      <div className="card mt-8 grid min-h-64 place-items-center p-10 text-center">
+      <div className="mb-4 flex items-end justify-between gap-4 lg:mb-0">
+        <h1 className="text-[3.5rem] sm:text-[5rem]">Events</h1>
+        <Sparkle className="wobble mb-3 h-10 w-10 sm:h-12 sm:w-12" fill="var(--lemon)" />
+      </div>
+
+      <SearchBar />
+
+      {/* Events arrive in M2; until then the list is honestly empty. */}
+      <div className="slab mt-10 grid place-items-center gap-6 bg-paper px-6 py-12 text-center sm:py-16">
+        <TicketStub face className="w-full max-w-[300px] rotate-[3deg]" fill="var(--mint)" row="Z" seat="00" />
         <div>
-          <svg viewBox="0 0 48 48" className="mx-auto mb-4 h-12 w-12 text-action" aria-hidden="true">
-            <path
-              fill="currentColor"
-              opacity="0.2"
-              d="M6 14a4 4 0 0 1 4-4h28a4 4 0 0 1 4 4v5a5 5 0 0 0 0 10v5a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4v-5a5 5 0 0 0 0-10z"
-            />
-            <path stroke="currentColor" strokeWidth="2" strokeDasharray="2.5 3" d="M31 13v22" />
-          </svg>
-          <p className="font-bold">No events yet</p>
+          <p className="font-display text-3xl font-extrabold tracking-tight">{filtered ? 'No events match' : 'No events yet'}</p>
+          {filtered && (
+            <p className="mt-2 font-semibold text-ink-soft">
+              {[q && `"${q}"`, cat?.label].filter(Boolean).join(' in ')}
+            </p>
+          )}
         </div>
       </div>
     </section>

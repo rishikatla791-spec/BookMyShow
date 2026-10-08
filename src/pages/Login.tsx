@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { AuthCard, FormError, GoogleButton } from '../components/AuthCard'
+import { Roll } from '../components/Roll'
 import { safeNext } from '../lib/nav'
 import { supabase } from '../lib/supabase'
 
@@ -29,33 +30,21 @@ export function Login() {
     else navigate(next, { replace: true })
   }
 
-  const qs = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
-
   return (
-    <AuthCard
-      title="Sign in"
-      footer={
-        <>
-          New here?{' '}
-          <Link to={`/signup${qs}`} className="font-bold text-action hover:underline">
-            Create an account
-          </Link>
-        </>
-      }
-    >
+    <AuthCard mode="signin" next={next}>
       <GoogleButton next={next} />
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <form onSubmit={onSubmit} className="grid gap-5">
         <label className="field">
           <span>Email</span>
-          <input className="input" name="email" type="email" autoComplete="email" required />
+          <input className="input" name="email" type="email" autoComplete="email" placeholder="you@college.edu" required />
         </label>
         <label className="field">
           <span>Password</span>
           <input className="input" name="password" type="password" autoComplete="current-password" required />
         </label>
-        <button className="btn btn-primary mt-1 w-full" disabled={busy}>
-          {busy && <span className="spinner" aria-hidden="true" />}
-          Sign in
+        <button className="btn btn-primary mt-2 w-full" disabled={busy}>
+          {busy ? <span className="spinner" aria-hidden="true" /> : null}
+          <Roll>Sign in</Roll>
         </button>
         {error && <FormError message={error} />}
       </form>

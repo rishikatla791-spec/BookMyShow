@@ -7,9 +7,9 @@ export function RequireAuth() {
 
   if (loading) {
     return (
-      <div className="mx-auto grid max-w-xl gap-4" aria-busy="true">
-        <div className="skeleton h-9 w-40" />
-        <div className="skeleton h-64" />
+      <div className="mx-auto grid max-w-2xl gap-6" aria-busy="true">
+        <div className="skeleton h-16 w-56" />
+        <div className="skeleton h-96" />
       </div>
     )
   }

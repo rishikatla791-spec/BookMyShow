@@ -1,64 +1,174 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, matchPath, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/context'
 import { supabaseConfigured } from '../lib/supabase'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
+import { Roll } from './Roll'
+import { Sparkle } from './TicketStub'
 
-const navLink = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-    isActive ? 'bg-action-soft text-action' : 'text-muted hover:text-ink'
-  }`
+const NAV = [{ to: '/', label: 'Events', end: true }]
+
+/** Desktop nav: a lilac pill slides to whichever link is active. */
+function NavPills() {
+  const { pathname } = useLocation()
+  const wrap = useRef<HTMLDivElement>(null)
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const el = wrap.current?.querySelector<HTMLElement>('a[aria-current="page"]')
+    setPill(el ? { x: el.offsetLeft, w: el.offsetWidth } : null)
+  }, [pathname])
+
+  return (
+    <nav ref={wrap} className="relative hidden items-center gap-1 sm:flex" aria-label="Main">
+      <span
+        aria-hidden="true"
+        className="absolute top-0 left-0 h-full rounded-full border-2 border-ink bg-lilac shadow-hard-sm transition-[translate,width,opacity] duration-300 ease-[cubic-bezier(0.3,1.35,0.5,1)]"
+        style={{ translate: `${pill?.x ?? 0}px 0`, width: pill?.w ?? 0, opacity: pill ? 1 : 0 }}
+      />
+      {NAV.map((n) => (
+        <NavLink key={n.to} to={n.to} end={n.end} className="relative rounded-full px-4 py-1.5 text-sm font-extrabold">
+          <Roll>{n.label}</Roll>
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
+
+/** Phones: a sparkle sticker that unrolls into the menu. */
+function StickerMenu() {
+  const { session, signOut } = useAuth()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  // Open state belongs to the page it was opened on, so navigating closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = openOn === pathname
+  const setOpen = (next: boolean | ((o: boolean) => boolean)) =>
+    setOpenOn((typeof next === 'function' ? next(open) : next) ? pathname : null)
+  const root = useRef<HTMLDivElement>(null)
+
+  // Close on Escape or a tap outside.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenOn(null)
+    const onDown = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpenOn(null)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [open])
+
+  const item = 'block rounded-xl border-2 border-transparent px-3 py-2 font-display text-3xl font-extrabold tracking-tight hover:border-ink hover:bg-cream'
+
+  return (
+    <div ref={root} className="relative sm:hidden">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="sticker-menu"
+        aria-label={open ? 'Close menu' : 'Open menu'}
+        className={`sticker h-11 w-11 rounded-full bg-lemon transition-transform duration-300 ease-[cubic-bezier(0.3,1.35,0.5,1)] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none ${
+          open ? 'rotate-[135deg]' : 'rotate-0'
+        }`}
+      >
+        <Sparkle className="h-6 w-6" />
+      </button>
+      <div
+        id="sticker-menu"
+        inert={!open}
+        className={`slab absolute top-[calc(100%+12px)] right-0 w-[min(84vw,320px)] origin-top-right p-3 transition-[scale,opacity,rotate] duration-300 ease-[cubic-bezier(0.3,1.3,0.5,1)] ${
+          open ? 'scale-100 rotate-0 opacity-100' : 'pointer-events-none scale-[0.15] -rotate-6 opacity-0'
+        }`}
+      >
+        <NavLink to="/" end className={item}>
+          Events
+        </NavLink>
+        {session ? (
+          <>
+            <NavLink to="/profile" className={item}>
+              Profile
+            </NavLink>
+            <button
+              type="button"
+              className={`${item} w-full text-left`}
+              onClick={async () => {
+                await signOut()
+                navigate('/', { replace: true })
+              }}
+            >
+              Sign out
+            </button>
+          </>
+        ) : (
+          <>
+            <NavLink to="/login" className={item}>
+              Sign in
+            </NavLink>
+            <Link to="/signup" className="btn btn-primary mt-2 w-full">
+              Create account
+            </Link>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
 
 export function AppShell() {
   const { session, profile, loading } = useAuth()
   const { pathname, search } = useLocation()
-  const next = pathname === '/login' || pathname === '/signup' ? '' : `?next=${encodeURIComponent(pathname + search)}`
+  const onAuthPage = Boolean(matchPath('/login', pathname) || matchPath('/signup', pathname))
+  const next = onAuthPage ? '' : `?next=${encodeURIComponent(pathname + search)}`
 
   return (
-    <div className="relative z-0 flex min-h-svh flex-col">
-      <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-2 px-4 sm:px-6">
-          <Link to="/" className="mr-2 rounded-lg" aria-label="SeatSync home">
+    <div className="flex min-h-svh flex-col">
+      <header className="sticky top-0 z-40 border-b-2 border-ink bg-cream">
+        <div className="mx-auto flex h-[4.25rem] max-w-[1600px] items-center gap-4 px-4 sm:px-6">
+          <Link to="/" className="rounded-xl" aria-label="SeatSync home">
             <Logo />
           </Link>
-          <nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
-            <NavLink to="/" end className={navLink}>
-              Events
-            </NavLink>
-          </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <NavPills />
+          <div className="ml-auto flex items-center gap-2.5">
             {loading ? (
-              <span className="skeleton h-9 w-9 rounded-full" aria-hidden="true" />
+              <span className="skeleton h-10 w-10 rounded-full" aria-hidden="true" />
             ) : session ? (
               <Link
                 to="/profile"
-                className="flex items-center gap-2 rounded-full py-1 pr-1 pl-3 text-sm font-semibold hover:bg-surface"
+                className="flex items-center gap-2.5 rounded-full border-2 border-transparent py-0.5 pr-0.5 pl-0.5 text-sm font-extrabold hover:border-ink hover:bg-paper sm:pl-3"
               >
                 <span className="hidden max-w-40 truncate sm:inline">{profile?.full_name ?? 'Profile'}</span>
-                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={34} />
+                <Avatar url={profile?.avatar_url} name={profile?.full_name} size={38} />
               </Link>
             ) : (
-              <>
+              <div className="hidden items-center gap-2.5 sm:flex">
                 <Link to={`/login${next}`} className="btn btn-quiet min-h-10 px-4">
-                  Sign in
+                  <Roll>Sign in</Roll>
                 </Link>
-                <Link to={`/signup${next}`} className="btn btn-primary hidden min-h-10 px-4 sm:inline-flex">
-                  Sign up
+                <Link to={`/signup${next}`} className="btn btn-primary min-h-10 px-4">
+                  <Roll>Sign up</Roll>
                 </Link>
-              </>
+              </div>
             )}
+            <StickerMenu />
           </div>
         </div>
       </header>
 
       {!supabaseConfigured && (
-        <p role="alert" className="bg-danger-soft px-4 py-2 text-center text-sm font-semibold text-danger">
+        <p role="alert" className="border-b-2 border-ink bg-danger-soft px-4 py-2 text-center text-sm font-bold text-danger">
           Backend not configured: set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY.
         </p>
       )}
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-8 sm:px-6 sm:py-12">
-        <Outlet />
+        {/* Keyed by path so every page drops in. */}
+        <div key={pathname} className="enter">
+          <Outlet />
+        </div>
       </main>
     </div>
   )

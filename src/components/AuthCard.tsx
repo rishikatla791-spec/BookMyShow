@@ -1,14 +1,59 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { fetchEnabledProviders, supabase } from '../lib/supabase'
+import { Folder } from './Folder'
+import { Sparkle, TicketStub } from './TicketStub'
 
-export function AuthCard({ title, children, footer }: { title: string; children: ReactNode; footer: ReactNode }) {
+type Mode = 'signin' | 'signup'
+type Props = { mode: Mode; next: string; children: ReactNode }
+
+const POSTER = {
+  signin: { bg: 'bg-lilac', line1: 'Back for', line2: 'more?', ticket: 'var(--lemon)', row: 'C', seat: '12' },
+  signup: { bg: 'bg-mint', line1: 'Grab your', line2: 'seat.', ticket: 'var(--pink)', row: 'A', seat: '01' },
+} as const
+
+export function AuthCard({ mode, next, children }: Props) {
+  const p = POSTER[mode]
+  const qs = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
+  const tabs = [
+    { label: 'Sign in', to: `/login${qs}`, active: mode === 'signin', tint: 'bg-lilac' },
+    { label: 'Create account', to: `/signup${qs}`, active: mode === 'signup', tint: 'bg-mint' },
+  ]
+
   return (
-    <div className="mx-auto w-full max-w-[420px]">
-      <div className="card p-6 sm:p-8">
-        <h1 className="mb-6 text-2xl">{title}</h1>
-        {children}
+    <div className="mx-auto grid w-full max-w-[1120px] items-stretch gap-10 lg:min-h-[calc(100svh-12rem)] lg:grid-cols-[1.08fr_1fr] lg:content-center">
+      {/* Poster panel: desktop only. Poke the ticket. */}
+      <div className={`slab relative hidden min-h-[540px] overflow-hidden ${p.bg} p-10 lg:flex lg:flex-col lg:justify-between`}>
+        <div className="flex flex-wrap gap-2" aria-hidden="true">
+          <span className="tag bg-paper">Fests</span>
+          <span className="tag bg-paper">Workshops</span>
+          <span className="tag bg-paper">Meetups</span>
+        </div>
+        <p className="font-display text-[5.5rem] leading-[0.86] font-extrabold tracking-[-0.045em]" aria-hidden="true">
+          {p.line1}
+          <br />
+          {p.line2}
+        </p>
+        <div className="relative">
+          <TicketStub key={mode} face className="w-[82%] -rotate-[4deg]" fill={p.ticket} row={p.row} seat={p.seat} />
+          <Sparkle className="wobble pointer-events-none absolute -top-12 right-6 h-16 w-16" fill="var(--paper)" />
+          <Sparkle className="pointer-events-none absolute right-0 bottom-0 h-9 w-9" fill="var(--tangerine)" />
+        </div>
       </div>
-      <p className="mt-5 text-center text-sm text-muted">{footer}</p>
+
+      <div className="flex flex-col justify-center">
+        {/* Phones get the poster line instead of the panel. */}
+        <p className="mb-6 font-display text-[3.25rem] leading-[0.88] font-extrabold tracking-[-0.04em] lg:hidden" aria-hidden="true">
+          {p.line1} <span className={`inline-block -rotate-2 rounded-xl border-2 border-ink px-2 ${p.bg}`}>{p.line2}</span>
+        </p>
+        <Folder tabs={tabs}>
+          <div className="p-6 sm:p-8">
+            <h1 className="sr-only">{mode === 'signin' ? 'Sign in' : 'Create account'}</h1>
+            {children}
+          </div>
+        </Folder>
+        {/* Below the form when the poster panel is hidden: the page never ends in empty paper. */}
+        <TicketStub key={`m-${mode}`} face className="mx-auto mt-12 w-[80%] max-w-[360px] rotate-[3deg] lg:hidden" fill={p.ticket} row={p.row} seat={p.seat} />
+      </div>
     </div>
   )
 }
@@ -54,10 +99,10 @@ export function GoogleButton({ next }: { next: string }) {
         Continue with Google
       </button>
       {error && <FormError message={error} />}
-      <div className="my-5 flex items-center gap-3 text-xs font-semibold text-muted">
-        <span className="h-px flex-1 bg-line" />
-        or
-        <span className="h-px flex-1 bg-line" />
+      <div className="my-6 flex items-center gap-3">
+        <span className="h-0.5 flex-1 bg-ink" />
+        <span className="tag bg-cream">or</span>
+        <span className="h-0.5 flex-1 bg-ink" />
       </div>
     </>
   )
@@ -65,7 +110,7 @@ export function GoogleButton({ next }: { next: string }) {
 
 export function FormError({ message }: { message: string }) {
   return (
-    <p role="alert" className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+    <p role="alert" className="mt-3 rounded-xl border-2 border-ink bg-danger-soft px-3.5 py-2.5 text-sm font-bold text-danger">
       {message}
     </p>
   )

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { AuthCard, FormError, GoogleButton } from '../components/AuthCard'
+import { Roll } from '../components/Roll'
 import { safeNext } from '../lib/nav'
 import { supabase } from '../lib/supabase'
 
@@ -37,20 +38,11 @@ export function Signup() {
     else navigate(next, { replace: true })
   }
 
-  const qs = next === '/' ? '' : `?next=${encodeURIComponent(next)}`
-  const footer = (
-    <>
-      Have an account?{' '}
-      <Link to={`/login${qs}`} className="font-bold text-action hover:underline">
-        Sign in
-      </Link>
-    </>
-  )
-
   if (confirmEmail) {
     return (
-      <AuthCard title="Check your inbox" footer={footer}>
-        <p className="text-muted">
+      <AuthCard mode="signup" next={next}>
+        <p className="font-display text-3xl font-extrabold tracking-tight">Check your inbox</p>
+        <p className="mt-3 font-semibold text-ink-soft">
           We sent a confirmation link to <strong className="text-ink">{confirmEmail}</strong>.
         </p>
       </AuthCard>
@@ -58,24 +50,24 @@ export function Signup() {
   }
 
   return (
-    <AuthCard title="Create account" footer={footer}>
+    <AuthCard mode="signup" next={next}>
       <GoogleButton next={next} />
-      <form onSubmit={onSubmit} className="grid gap-4">
+      <form onSubmit={onSubmit} className="grid gap-5">
         <label className="field">
           <span>Name</span>
-          <input className="input" name="full_name" autoComplete="name" maxLength={80} required />
+          <input className="input" name="full_name" autoComplete="name" maxLength={80} placeholder="Your name" required />
         </label>
         <label className="field">
           <span>Email</span>
-          <input className="input" name="email" type="email" autoComplete="email" required />
+          <input className="input" name="email" type="email" autoComplete="email" placeholder="you@college.edu" required />
         </label>
         <label className="field">
           <span>Password</span>
-          <input className="input" name="password" type="password" autoComplete="new-password" minLength={6} required />
+          <input className="input" name="password" type="password" autoComplete="new-password" minLength={6} placeholder="6+ characters" required />
         </label>
-        <button className="btn btn-primary mt-1 w-full" disabled={busy}>
-          {busy && <span className="spinner" aria-hidden="true" />}
-          Create account
+        <button className="btn btn-primary mt-2 w-full" disabled={busy}>
+          {busy ? <span className="spinner" aria-hidden="true" /> : null}
+          <Roll>Create account</Roll>
         </button>
         {error && <FormError message={error} />}
       </form>

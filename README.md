@@ -9,6 +9,13 @@ Supabase: Postgres (RLS, functions, triggers, pg_cron), Auth, Storage, Realtime 
 Stack: React 19 + TypeScript (Vite), Tailwind v4, supabase-js v2, Supabase CLI, Vitest. Razorpay (test mode) and
 Resend arrive in later milestones.
 
+**Design:** neo-brutalist fest. Cream dot-grid paper, 2px ink outlines, hard offset shadows, candy tier colours,
+Bricolage Grotesque + Plus Jakarta Sans + Space Mono. Interactions: buttons that land on their shadow, a sliding
+nav pill, a sticker that unrolls into the phone menu, folder-tab frames, category stickers that jump into the
+search bar, split-flap seat codes and a ticket mascot that watches your cursor (poke it). References: Dribbble
+(Zoomies festival, Neobrutalist Event Booking App, Neubrutalism Google Jobs, B2B Dash) and Collect UI
+(navigation, search, hover-state and text-effect collections).
+
 ## Milestones
 
 - [x] **1. Setup and auth**: profiles trigger, email login (Google ready, needs OAuth keys), profile name + photo,

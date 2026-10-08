@@ -1,59 +1,50 @@
 @import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource/space-mono/700.css';
 @import 'tailwindcss';
 
-/* Tokens: one action colour; red and green only for state. Both themes declare every colour. */
+/*
+ * Neo-brutalist fest: cream paper, 2px ink outlines, hard offset shadows, candy tier colours.
+ * Refs: Zoomies festival, Neobrutalist Event Booking App, Eventool (Dribbble); stamp sets (Collect UI).
+ * Light-only product: the colour scheme is pinned so OS dark mode never inverts it.
+ */
 :root {
-  --paper: #f6f4ef;
-  --surface: #ffffff;
-  --ink: #15131b;
-  --muted: #625e6b;
-  --line: #e3dfd6;
-  --action: #4b3cf0;
-  --action-ink: #ffffff;
-  --action-soft: #ece9ff;
-  --danger: #b4321f;
-  --danger-soft: #fbe9e5;
-  --success: #1d7347;
-  --success-soft: #e3f4ea;
-  --glow: rgb(75 60 240 / 0.1);
-  --grain-opacity: 0.05;
+  --cream: #fff6e0;
+  --paper: #fffdf6;
+  --ink: #111111;
+  --ink-soft: #4a4640;
+  --lemon: #ffe14d;
+  --lilac: #c8b5ff;
+  --mint: #a9f0c8;
+  --pink: #ff8fc7;
+  --tangerine: #ff7a3d;
+  --danger: #d62d20;
+  --danger-soft: #ffe1dc;
+  --success: #12733f;
   color-scheme: light;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #0f0e13;
-    --surface: #18161f;
-    --ink: #f2f0f6;
-    --muted: #a29dac;
-    --line: #2b2834;
-    --action: #8d84ff;
-    --action-ink: #120f2a;
-    --action-soft: #231f45;
-    --danger: #ff8a75;
-    --danger-soft: #3a1c17;
-    --success: #6fd49c;
-    --success-soft: #15301f;
-    --glow: rgb(141 132 255 / 0.12);
-    --grain-opacity: 0.07;
-    color-scheme: dark;
-  }
 }
 
 @theme inline {
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Plus Jakarta Sans Variable', ui-sans-serif, sans-serif;
+  --font-mono: 'Space Mono', ui-monospace, monospace;
+
+  --color-cream: var(--cream);
   --color-paper: var(--paper);
-  --color-surface: var(--surface);
   --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-action: var(--action);
-  --color-action-ink: var(--action-ink);
-  --color-action-soft: var(--action-soft);
+  --color-ink-soft: var(--ink-soft);
+  --color-lemon: var(--lemon);
+  --color-lilac: var(--lilac);
+  --color-mint: var(--mint);
+  --color-pink: var(--pink);
+  --color-tangerine: var(--tangerine);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
+
+  --shadow-hard-sm: 3px 3px 0 var(--ink);
+  --shadow-hard: 5px 5px 0 var(--ink);
+  --shadow-hard-lg: 8px 8px 0 var(--ink);
 }
 
 @layer base {
@@ -63,135 +54,259 @@
 
   body {
     min-height: 100svh;
-    background-color: var(--paper);
-    background-image: radial-gradient(70rem 32rem at 50% -12rem, var(--glow), transparent 70%);
-    background-repeat: no-repeat;
+    background-color: var(--cream);
+    /* Dot grid: the paper is never plain, and it costs nothing per frame. */
+    background-image: radial-gradient(rgb(17 17 17 / 0.13) 1.2px, transparent 1.4px);
+    background-size: 22px 22px;
     color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
 
-  /* Baked grain over the whole field: one static layer, nothing animates. */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    pointer-events: none;
-    opacity: var(--grain-opacity);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
   h1,
   h2,
   h3 {
+    font-family: var(--font-display);
     font-weight: 800;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+
+  ::selection {
+    background: var(--lemon);
+    color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--action);
-    outline-offset: 2px;
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
   }
 }
 
 @layer components {
+  /* Outlined sheet with a hard shadow. */
+  .slab {
+    background: var(--paper);
+    border: 2px solid var(--ink);
+    border-radius: 1.125rem;
+    box-shadow: var(--shadow-hard);
+  }
+
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0 1.125rem;
-    border-radius: 0.75rem;
-    font-weight: 700;
+    min-height: 3rem;
+    padding: 0 1.25rem;
+    border: 2px solid var(--ink);
+    border-radius: 0.875rem;
+    font-weight: 800;
     font-size: 0.9375rem;
+    box-shadow: var(--shadow-hard-sm);
     transition:
-      transform 120ms ease,
-      background-color 150ms ease,
-      border-color 150ms ease;
+      transform 90ms ease,
+      box-shadow 90ms ease,
+      background-color 120ms ease;
     cursor: pointer;
     user-select: none;
   }
+  .btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  /* Press: the button lands on its shadow. */
   .btn:active:not(:disabled) {
-    transform: scale(0.975);
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--ink);
   }
   .btn:disabled {
-    opacity: 0.55;
+    opacity: 0.6;
     cursor: not-allowed;
   }
   .btn-primary {
-    background: var(--action);
-    color: var(--action-ink);
+    background: var(--ink);
+    color: var(--cream);
+    box-shadow: 3px 3px 0 var(--pink), 3px 3px 0 2px var(--ink);
   }
   .btn-primary:hover:not(:disabled) {
-    background: color-mix(in oklab, var(--action), var(--ink) 12%);
+    box-shadow: 4px 4px 0 var(--pink), 4px 4px 0 2px var(--ink);
+  }
+  .btn-primary:active:not(:disabled) {
+    box-shadow: 0 0 0 var(--pink), 0 0 0 0 var(--ink);
   }
   .btn-quiet {
-    background: var(--surface);
+    background: var(--paper);
     color: var(--ink);
-    border: 1px solid var(--line);
   }
-  .btn-quiet:hover:not(:disabled) {
-    border-color: color-mix(in oklab, var(--line), var(--ink) 25%);
+  .btn-lemon {
+    background: var(--lemon);
+    color: var(--ink);
   }
 
   .field {
     display: grid;
-    gap: 0.375rem;
+    gap: 0.4rem;
   }
   .field > span {
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 800;
   }
-  /* 16px inputs: no zoom-on-focus on phones. */
+  /* 16px text: no zoom-on-focus on phones. */
   .input {
     width: 100%;
-    min-height: 2.75rem;
-    padding: 0 0.875rem;
+    min-height: 3rem;
+    padding: 0 0.95rem;
+    border: 2px solid var(--ink);
     border-radius: 0.75rem;
-    border: 1px solid var(--line);
-    background: var(--surface);
+    background: #fff;
     color: var(--ink);
     font-size: 1rem;
-    transition: border-color 150ms ease;
+    font-weight: 600;
+    transition:
+      box-shadow 90ms ease,
+      transform 90ms ease;
   }
-  .input:hover {
-    border-color: color-mix(in oklab, var(--line), var(--ink) 20%);
+  .input::placeholder {
+    color: #8a857b;
+    font-weight: 500;
   }
   .input:focus {
     outline: none;
-    border-color: var(--action);
-    box-shadow: 0 0 0 3px var(--action-soft);
+    box-shadow: 4px 4px 0 var(--lilac);
+    transform: translate(-1px, -1px);
   }
   .input:read-only {
-    color: var(--muted);
-    background: transparent;
+    background: var(--cream);
+    color: var(--ink-soft);
+    box-shadow: none;
+    transform: none;
   }
 
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 1.25rem;
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.18);
+  /* Small caps label, like a lineup poster or a ticket stub. */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.4;
+  }
+
+  .sticker {
+    display: inline-grid;
+    place-items: center;
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow-hard-sm);
   }
 
   .spinner {
     width: 1rem;
     height: 1rem;
-    border-radius: 9999px;
-    border: 2px solid currentColor;
+    border-radius: 999px;
+    border: 2.5px solid currentColor;
     border-right-color: transparent;
-    animation: spin 0.7s linear infinite;
+    animation: spin 0.6s linear infinite;
   }
 
   .skeleton {
-    border-radius: 0.75rem;
-    background: linear-gradient(90deg, var(--line) 0%, color-mix(in oklab, var(--line), var(--surface) 60%) 50%, var(--line) 100%);
-    background-size: 200% 100%;
-    animation: shimmer 1.2s ease-in-out infinite;
+    border: 2px solid var(--ink);
+    border-radius: 1rem;
+    background: repeating-linear-gradient(-45deg, var(--paper) 0 10px, var(--cream) 10px 20px);
+    background-size: 28.28px 28.28px;
+    animation: stripes 0.8s linear infinite;
   }
+  /* Label roll: the text slides up and a copy rolls in from below. */
+  .roll {
+    display: inline-grid;
+    overflow: hidden;
+    height: 1.3em;
+    line-height: 1.3em;
+  }
+  .roll > span {
+    grid-area: 1 / 1;
+    transition: transform 260ms cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+  .roll > span + span {
+    transform: translateY(110%);
+  }
+  .btn:hover .roll > span:first-child,
+  a:hover > .roll > span:first-child {
+    transform: translateY(-110%);
+  }
+  .btn:hover .roll > span + span,
+  a:hover > .roll > span + span {
+    transform: translateY(0);
+  }
+
+  /* Split-flap tile, like a departures board. */
+  .flap {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    min-width: 0.78em;
+    padding: 0.06em 0.08em;
+    margin-right: 0.08em;
+    border-radius: 0.14em;
+    background: var(--ink);
+    color: var(--cream);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .flap::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: max(1px, 0.04em);
+    background: rgb(255 246 224 / 0.28);
+  }
+}
+
+/* Route content drops in: short and quick, never blocking. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.enter {
+  animation: enter 280ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+
+/* Poked: squash and bounce back. */
+@keyframes poke {
+  30% {
+    transform: scale(1.06, 0.92);
+  }
+  60% {
+    transform: scale(0.97, 1.04);
+  }
+}
+.poke {
+  animation: poke 360ms ease-out;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.08);
+  }
+}
+.blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 170ms ease-in-out;
 }
 
 @keyframes spin {
@@ -200,18 +315,40 @@
   }
 }
 
-@keyframes shimmer {
-  from {
-    background-position: 100% 0;
-  }
+@keyframes stripes {
   to {
-    background-position: -100% 0;
+    background-position: 28.28px 0;
   }
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(var(--tilt, -6deg));
+  }
+  50% {
+    transform: rotate(calc(var(--tilt, -6deg) * -0.4));
+  }
+}
+
+.wobble {
+  animation: wobble 3.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .spinner,
-  .skeleton {
+  .skeleton,
+  .wobble,
+  .enter,
+  .poke,
+  .blink {
     animation: none;
+  }
+  .roll > span {
+    transition: none;
+  }
+  .btn,
+  .input {
+    transition: none;
   }
 }
