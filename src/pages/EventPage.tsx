@@ -6,8 +6,8 @@ import { Roll } from '../components/Roll'
 import { Sparkle, TicketStub } from '../components/TicketStub'
 import { findCategory } from '../lib/categories'
 import { formatLongDate, formatPaise, formatTime } from '../lib/format'
-import { fromPrice, isFree, loadSeatMap } from '../lib/seats'
-import { useAsync } from '../lib/useAsync'
+import { fromPrice, isFree } from '../lib/seats'
+import { useLiveSeatMap } from '../lib/useLiveSeatMap'
 import { useEvent } from '../lib/eventHooks'
 import { useNow } from '../lib/useNow'
 
@@ -16,7 +16,7 @@ export function EventPage() {
   const { session } = useAuth()
   const event = useEvent(id)
   const now = useNow()
-  const map = useAsync(() => loadSeatMap(id!), [id])
+  const map = useLiveSeatMap(id)
 
   if (event.loading && !event.data) {
     return (
@@ -42,8 +42,7 @@ export function EventPage() {
   }
 
   const cat = findCategory(ev.category)
-  const tiers = map.data?.tiers ?? []
-  const seats = map.data?.seats ?? []
+  const { tiers, seats } = map
   const from = fromPrice(tiers)
   const seatsLeft = seats.filter((s) => isFree(s, now)).length
   const isOwner = session?.user.id === ev.organizer_id
@@ -110,9 +109,20 @@ export function EventPage() {
 
       {seats.length > 0 && (
         <section className="mt-14" aria-labelledby="seats-heading">
-          <h2 id="seats-heading" className="mb-5 text-[2.25rem] sm:text-[3rem]">
-            Seats
-          </h2>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <h2 id="seats-heading" className="text-[2.25rem] sm:text-[3rem]">
+              Seats
+            </h2>
+            <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+              {map.viewers > 0 && (
+                <span className="tag bg-paper">{map.viewers === 1 ? 'Only you here' : `${map.viewers} people viewing`}</span>
+              )}
+              <span className={`tag ${map.live ? 'bg-mint' : 'bg-paper'}`} title={map.live ? 'Seats update as people pick them' : 'Connecting'}>
+                <span className={`live-dot ${map.live ? '' : 'live-dot-off'}`} aria-hidden="true" />
+                {map.live ? 'Live' : 'Connecting'}
+              </span>
+            </div>
+          </div>
           <SeatPicker
             eventId={ev.id}
             onSale={ev.status === 'published' && !past}

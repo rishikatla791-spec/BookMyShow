@@ -26,7 +26,8 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
       (10 x 20 = 200 rows, one INSERT over `generate_series`), live preview builder, public seat map
 - [x] **4. Holding seats**: `hold_seats()` locks rows `FOR UPDATE` in id order (race and deadlock safe, 50-way
       stampede test), 10-minute holds with a split-flap countdown, `pg_cron` frees expired holds every minute
-- [ ] 5. Live seat map
+- [x] **5. Live seat map**: Realtime Postgres Changes patch seats in place (another browser sees a hold in ~0.4 s;
+      payloads never include `held_by`), Presence shows "N people viewing", reload on reconnect
 - [ ] 6. Payments
 - [ ] 7. Tickets
 - [ ] 8. Door check-in and dashboard
