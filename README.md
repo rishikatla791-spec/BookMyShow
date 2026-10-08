@@ -57,8 +57,14 @@ Schema changes are migration files only, never dashboard clicks:
 
 ```bash
 npx supabase link --project-ref crnwaudoegozqneiylsf
-npx supabase db push
+npx supabase db push        # schema
+npx supabase config diff    # preview hosted auth/API/storage settings
+npx supabase config push    # apply them (asks before each service)
 ```
+
+Hosted settings (Site URL, redirect URLs, email confirmation) live in `supabase/config.toml` under
+`[remotes.production]`, next to the local values. Google sign-in is configured in the dashboard because its
+secret belongs there; it is deliberately not declared in the file, so `config push` leaves it alone.
 
 Vercel builds `main` on every push. The build reads `.env.production`, which holds the project URL and the
 **publishable** key (public by design). The secret key lives only in Edge Function secrets and local scripts.
