@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, matchPath, useLocation, useNavigate } from 'react-router'
-import { useAuth } from '../auth/context'
+import { AUTH_REDIRECT_PARAMS, useAuth } from '../auth/context'
 import { supabaseConfigured } from '../lib/supabase'
 import { Avatar } from './Avatar'
 import { Logo } from './Logo'
@@ -118,9 +118,50 @@ function StickerMenu() {
   )
 }
 
+const TONE = { info: 'bg-lilac', success: 'bg-mint', error: 'bg-danger-soft text-danger' } as const
+
+/** One-off message after an email link (confirmed, expired, opened in another browser). */
+function NoticeBanner() {
+  const { notice, dismissNotice, session } = useAuth()
+  if (!notice) return null
+  return (
+    <div role="status" className={`enter border-b-2 border-ink ${TONE[notice.tone]}`}>
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+        <p className="font-extrabold">{notice.text}</p>
+        {notice.action === 'signin' && !session && (
+          <Link to="/login" onClick={dismissNotice} className="btn btn-primary min-h-9 px-4 text-sm">
+            <Roll>Sign in</Roll>
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={dismissNotice}
+          aria-label="Dismiss"
+          className="sticker ml-auto h-8 w-8 rounded-full bg-paper text-lg leading-none font-extrabold active:translate-x-[2px] active:translate-y-[2px] active:shadow-none"
+        >
+          ×
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function AppShell() {
   const { session, profile, loading } = useAuth()
-  const { pathname, search } = useLocation()
+  const { pathname, search, hash } = useLocation()
+  const navigate = useNavigate()
+
+  // Once supabase-js has finished with an auth redirect, drop its params through the router.
+  useEffect(() => {
+    if (loading) return
+    const params = new URLSearchParams(search)
+    const inSearch = AUTH_REDIRECT_PARAMS.some((k) => params.has(k))
+    const inHash = AUTH_REDIRECT_PARAMS.some((k) => new URLSearchParams(hash.slice(1)).has(k))
+    if (!inSearch && !inHash) return
+    AUTH_REDIRECT_PARAMS.forEach((k) => params.delete(k))
+    const rest = params.toString()
+    navigate({ pathname, search: rest ? `?${rest}` : '', hash: inHash ? '' : hash }, { replace: true })
+  }, [loading, pathname, search, hash, navigate])
   const onAuthPage = Boolean(matchPath('/login', pathname) || matchPath('/signup', pathname))
   const next = onAuthPage ? '' : `?next=${encodeURIComponent(pathname + search)}`
 
@@ -157,6 +198,8 @@ export function AppShell() {
           </div>
         </div>
       </header>
+
+      <NoticeBanner />
 
       {!supabaseConfigured && (
         <p role="alert" className="border-b-2 border-ink bg-danger-soft px-4 py-2 text-center text-sm font-bold text-danger">
