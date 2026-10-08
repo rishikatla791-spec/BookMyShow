@@ -22,7 +22,8 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
       role locked against self-promotion
 - [x] **2. Organizers and events**: organizer requests + admin approval (RPCs), events with drafts/publish,
       full-text search, city/date/category filters, banner uploads, admin unpublish
-- [ ] 3. Seat maps and tiers
+- [x] **3. Seat maps and tiers**: price tiers (integer paise), `save_seat_map()` builds a whole map in one RPC
+      (10 x 20 = 200 rows, one INSERT over `generate_series`), live preview builder, public seat map
 - [ ] 4. Holding seats
 - [ ] 5. Live seat map
 - [ ] 6. Payments
@@ -98,11 +99,15 @@ inner lookup never re-enters the policy. Later: `private.is_event_organizer(even
 in a `private` schema that the Data API does not expose, so nobody can call them as RPCs, and each one pins
 `search_path = ''`.
 
-**3. Who may read seats, and should they see `held_by`?** *(decided now, built in M3)*
-Everyone may read seats of published events, because the seat map is public. `held_by` must stay hidden, since it
-would show which user is holding which seat. Clients read seats through a `seat_map` view with
-`security_invoker = true` (so the base table's RLS still applies) that exposes `status` and `held_until` but not
-`held_by` or `booking_id`. Direct `select` on `seats` is revoked from `anon` and `authenticated`.
+**3. Who may read seats, and should they see `held_by`?**
+Everyone may read the seats of events they can see: the seats policy is just
+`exists (select 1 from events where id = event_id)`, and that subquery runs under the caller's own events
+policies, so anon sees public events' seats and an organizer also sees their drafts'. `held_by` and `booking_id`
+are hidden with column privileges rather than a view: `anon` and `authenticated` are granted SELECT on every
+seat column except those two, so `select held_by` (or `select *`) fails with `42501`. I chose this over a
+`security_invoker` view because Realtime's Postgres Changes apply the same column privileges to change payloads,
+so the live seat map in M5 cannot leak holders either, with no second object to keep in sync. Your own holds come
+from a `my_holds()` function instead.
 
 **4. What happens to tickets and bookings when an organizer cancels an event?** *(decided now, built in M8/stretch)*
 Nothing is deleted. The event gets `status = 'cancelled'`, its bookings move to `cancelled` (or `refund_pending`

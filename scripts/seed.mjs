@@ -63,3 +63,23 @@ if (!count) {
 } else {
   console.log(`events    already seeded (${count})`)
 }
+
+// Seat maps for sample events that do not have one yet: 8 rows x 16, front rows Gold.
+const { data: events } = await supabase.from('events').select('id, title, price_tiers(id)').eq('organizer_id', ids.organizer)
+for (const ev of events ?? []) {
+  if (ev.price_tiers.length) continue
+  const { data: tiers } = await supabase
+    .from('price_tiers')
+    .insert([
+      { event_id: ev.id, name: 'Gold', price_paise: 50000, color: 'lemon', sort: 0 },
+      { event_id: ev.id, name: 'Silver', price_paise: 30000, color: 'lilac', sort: 1 },
+      { event_id: ev.id, name: 'Student', price_paise: 15000, color: 'mint', sort: 2 },
+    ])
+    .select('id, name')
+    .throwOnError()
+  const tierFor = (row) => (row < 2 ? tiers[0].id : row < 5 ? tiers[1].id : tiers[2].id)
+  const seats = []
+  for (let r = 0; r < 8; r++) for (let n = 1; n <= 16; n++) seats.push({ event_id: ev.id, tier_id: tierFor(r), row_label: String.fromCharCode(65 + r), seat_number: n })
+  await supabase.from('seats').insert(seats).throwOnError()
+  console.log(`seats     ${seats.length} for ${ev.title}`)
+}

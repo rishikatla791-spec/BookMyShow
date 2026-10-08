@@ -270,6 +270,37 @@
   }
 }
 
+/* Seats: held-by-others is hatched, sold is solid ink. */
+.seat-held {
+  background: repeating-linear-gradient(-45deg, var(--paper) 0 3px, #cfc8b8 3px 6px);
+  opacity: 0.85;
+}
+.seat-booked {
+  background: var(--ink);
+  opacity: 0.85;
+}
+
+/* Proximity magnify (Collect UI hover state): the hovered seat swells most, neighbours a bit. */
+.seat-row .seat {
+  transition: transform 140ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@media (hover: hover) {
+  .seat-row .seat:not(:disabled):hover {
+    transform: scale(1.45);
+    z-index: 3;
+  }
+  .seat-row .seat:hover + .seat,
+  .seat-row .seat:has(+ .seat:hover) {
+    transform: scale(1.2);
+    z-index: 2;
+  }
+  .seat-row .seat:hover + .seat + .seat,
+  .seat-row .seat:has(+ .seat + .seat:hover) {
+    transform: scale(1.07);
+    z-index: 1;
+  }
+}
+
 /* Route content drops in: short and quick, never blocking. */
 @keyframes enter {
   from {
@@ -344,7 +375,8 @@
   .blink {
     animation: none;
   }
-  .roll > span {
+  .roll > span,
+  .seat-row .seat {
     transition: none;
   }
   .btn,

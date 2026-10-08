@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { findCategory } from '../lib/categories'
 import { bannerUrl, type EventCardData } from '../lib/events'
-import { dateStamp, formatTime } from '../lib/format'
+import { dateStamp, formatPaise, formatTime } from '../lib/format'
+import { fromPrice } from '../lib/seats'
 import { Sparkle } from './TicketStub'
 
 const STATUS_TAG = {
@@ -31,6 +32,7 @@ export function EventBanner({ event, className = '' }: { event: Pick<EventCardDa
 export function EventCard({ event, to, showStatus = false }: { event: EventCardData; to?: string; showStatus?: boolean }) {
   const stamp = dateStamp(event.starts_at)
   const cat = findCategory(event.category)
+  const from = fromPrice(event.price_tiers)
   return (
     <Link
       to={to ?? `/events/${event.id}`}
@@ -43,8 +45,14 @@ export function EventCard({ event, to, showStatus = false }: { event: EventCardD
           <span className="font-display text-2xl font-extrabold">{stamp.day}</span>
         </span>
         <span className={`tag absolute top-3 right-3 ${cat?.tint ?? 'bg-paper'}`}>{cat?.label ?? event.category}</span>
-        {showStatus && (
+        {showStatus ? (
           <span className={`tag absolute right-3 bottom-3 ${STATUS_TAG[event.status]}`}>{event.status}</span>
+        ) : (
+          from !== null && (
+            <span className="sticker absolute right-3 bottom-3 rotate-3 rounded-full bg-paper px-3 py-1 text-sm font-extrabold">
+              {from === 0 ? 'Free' : `from ${formatPaise(from)}`}
+            </span>
+          )
         )}
       </div>
       <div className="p-4 sm:p-5">

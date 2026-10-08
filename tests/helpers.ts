@@ -73,3 +73,22 @@ export const sampleEvent = (overrides: Record<string, unknown> = {}) => ({
   starts_at: inDays(30),
   ...overrides,
 })
+
+export const SMALL_MAP = {
+  tiers: [
+    { name: 'Gold', price_paise: 50000, color: 'lemon' },
+    { name: 'Silver', price_paise: 30000, color: 'lilac' },
+  ],
+  rows: [
+    { label: 'A', seats: 4, tier: 'Gold' },
+    { label: 'B', seats: 4, tier: 'Silver' },
+  ],
+}
+
+/** Saves a seat map (default 2 rows x 4 seats) and publishes the event. */
+export async function publishWithSeats(client: Client, eventId: string, map = SMALL_MAP) {
+  const saved = await client.rpc('save_seat_map', { p_event_id: eventId, p_tiers: map.tiers, p_rows: map.rows })
+  if (saved.error) throw saved.error
+  const { error } = await client.from('events').update({ status: 'published' }).eq('id', eventId)
+  if (error) throw error
+}

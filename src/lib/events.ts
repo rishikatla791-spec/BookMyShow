@@ -5,9 +5,9 @@ export type EventRow = Tables<'events'>
 export type EventCardData = Pick<
   EventRow,
   'id' | 'title' | 'category' | 'city' | 'venue' | 'host_name' | 'starts_at' | 'banner_path' | 'status'
->
+> & { price_tiers?: { price_paise: number }[] }
 
-export const EVENT_CARD_COLUMNS = 'id, title, category, city, venue, host_name, starts_at, banner_path, status'
+export const EVENT_CARD_COLUMNS = 'id, title, category, city, venue, host_name, starts_at, banner_path, status, price_tiers(price_paise)'
 
 export const WHEN_OPTIONS = [
   { id: '', label: 'Any date' },

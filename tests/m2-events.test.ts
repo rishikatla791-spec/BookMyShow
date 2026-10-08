@@ -1,7 +1,7 @@
 // M2 "done when": an attendee gets an RLS error trying to create an event; an approved organizer
 // can; nobody sees draft events except their owner.
 import { describe, expect, it } from 'vitest'
-import { browserClient, inDays, makeAdmin, makeOrganizer, sampleEvent, serviceClient, signUp } from './helpers.ts'
+import { browserClient, inDays, makeAdmin, makeOrganizer, publishWithSeats, sampleEvent, serviceClient, signUp } from './helpers.ts'
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
@@ -128,7 +128,7 @@ describe('M2: who sees what', () => {
     const asAdmin = await admin.client.from('events').select('id').eq('id', ev!.id)
     expect(asAdmin.data).toHaveLength(1)
 
-    await organizer.client.from('events').update({ status: 'published' }).eq('id', ev!.id).throwOnError()
+    await publishWithSeats(organizer.client, ev!.id)
     const publicView = await browserClient().from('events').select('id, published_at').eq('id', ev!.id).single()
     expect(publicView.data?.published_at).not.toBeNull()
   })
@@ -137,7 +137,7 @@ describe('M2: who sees what', () => {
     const owner = await makeOrganizer()
     const other = await makeOrganizer()
     const { data: ev } = await owner.client.from('events').insert(sampleEvent()).select().single()
-    await owner.client.from('events').update({ status: 'published' }).eq('id', ev!.id).throwOnError()
+    await publishWithSeats(owner.client, ev!.id)
 
     const edit = await other.client.from('events').update({ title: 'Hijacked' }).eq('id', ev!.id).select()
     expect(edit.data).toEqual([])
@@ -155,7 +155,7 @@ describe('M2: who sees what', () => {
       .insert(sampleEvent({ title: `${unique} Robotics Workshop`, category: 'workshop' }))
       .select()
       .single()
-    await organizer.client.from('events').update({ status: 'published' }).eq('id', ev!.id).throwOnError()
+    await publishWithSeats(organizer.client, ev!.id)
 
     const byTitle = await browserClient().from('events').select('id').textSearch('fts', `${unique.toLowerCase()}:*`)
     expect(byTitle.data?.map((e) => e.id)).toEqual([ev!.id])
@@ -169,7 +169,10 @@ describe('M2: status rules', () => {
     const organizer = await makeOrganizer()
     const { data: ev } = await organizer.client.from('events').insert(sampleEvent()).select().single()
 
-    const pub = await organizer.client.from('events').update({ status: 'published' }).eq('id', ev!.id).select().single()
+    const noSeats = await organizer.client.from('events').update({ status: 'published' }).eq('id', ev!.id)
+    expect(noSeats.error?.message).toMatch(/seat map/)
+    await publishWithSeats(organizer.client, ev!.id)
+    const pub = await organizer.client.from('events').select('status').eq('id', ev!.id).single()
     expect(pub.data?.status).toBe('published')
     const unpub = await organizer.client.from('events').update({ status: 'draft' }).eq('id', ev!.id).select().single()
     expect(unpub.data).toMatchObject({ status: 'draft', published_at: null })
@@ -181,6 +184,7 @@ describe('M2: status rules', () => {
   it('details are locked after the first sale', async () => {
     const organizer = await makeOrganizer()
     const { data: ev } = await organizer.client.from('events').insert(sampleEvent()).select().single()
+    await organizer.client.rpc('save_seat_map', { p_event_id: ev!.id, p_tiers: [{ name: 'GA', price_paise: 0 }], p_rows: [{ label: 'A', seats: 2, tier: 'GA' }] })
     await serviceClient().from('events').update({ first_sale_at: new Date().toISOString() }).eq('id', ev!.id).throwOnError()
 
     const edit = await organizer.client.from('events').update({ title: 'Renamed' }).eq('id', ev!.id)
@@ -197,7 +201,7 @@ describe('M2: status rules', () => {
     const organizer = await makeOrganizer(admin)
     const attendee = await signUp()
     const { data: ev } = await organizer.client.from('events').insert(sampleEvent()).select().single()
-    await organizer.client.from('events').update({ status: 'published' }).eq('id', ev!.id).throwOnError()
+    await publishWithSeats(organizer.client, ev!.id)
 
     const denied = await attendee.client.rpc('admin_unpublish_event', { p_event_id: ev!.id })
     expect(denied.error?.code).toBe('42501')

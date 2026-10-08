@@ -1,10 +1,13 @@
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { EventBanner } from '../components/EventCard'
+import { SeatLegend, SeatMap } from '../components/SeatMap'
 import { Roll } from '../components/Roll'
 import { Sparkle, TicketStub } from '../components/TicketStub'
 import { findCategory } from '../lib/categories'
-import { formatLongDate, formatTime } from '../lib/format'
+import { formatLongDate, formatPaise, formatTime } from '../lib/format'
+import { fromPrice, isFree, loadSeatMap } from '../lib/seats'
+import { useAsync } from '../lib/useAsync'
 import { useEvent } from '../lib/eventHooks'
 import { useNow } from '../lib/useNow'
 
@@ -13,6 +16,7 @@ export function EventPage() {
   const { session } = useAuth()
   const event = useEvent(id)
   const now = useNow()
+  const map = useAsync(() => loadSeatMap(id!), [id])
 
   if (event.loading && !event.data) {
     return (
@@ -38,6 +42,10 @@ export function EventPage() {
   }
 
   const cat = findCategory(ev.category)
+  const tiers = map.data?.tiers ?? []
+  const seats = map.data?.seats ?? []
+  const from = fromPrice(tiers)
+  const seatsLeft = seats.filter((s) => isFree(s, now)).length
   const isOwner = session?.user.id === ev.organizer_id
   const past = new Date(ev.starts_at).getTime() < now
 
@@ -87,13 +95,32 @@ export function EventPage() {
             <p className="mt-3 font-display text-2xl font-extrabold tracking-tight">{ev.venue}</p>
             <p className="mt-1 text-lg font-bold">{ev.city}</p>
           </div>
-          <div className="slab relative overflow-hidden bg-lilac p-5">
-            <Sparkle className="absolute -right-4 -bottom-4 h-20 w-20 opacity-80" fill="var(--paper)" />
-            <p className="tag bg-paper">Seats</p>
-            <p className="mt-3 font-display text-2xl font-extrabold tracking-tight">Seat map coming soon</p>
-          </div>
+          {tiers.length > 0 && (
+            <div className="slab relative overflow-hidden bg-lilac p-5">
+              <Sparkle className="absolute -right-4 -bottom-4 h-20 w-20 opacity-80" fill="var(--paper)" />
+              <p className="tag bg-paper">Tickets</p>
+              <p className="mt-3 font-display text-2xl font-extrabold tracking-tight">
+                {from === 0 ? 'Free entry' : `From ${formatPaise(from ?? 0)}`}
+              </p>
+              <p className="mt-1 text-lg font-bold">{seatsLeft} of {seats.length} seats left</p>
+            </div>
+          )}
         </aside>
       </div>
+
+      {seats.length > 0 && (
+        <section className="mt-14" aria-labelledby="seats-heading">
+          <h2 id="seats-heading" className="mb-5 text-[2.25rem] sm:text-[3rem]">
+            Seats
+          </h2>
+          <div className="slab grid gap-5 p-4 sm:p-6">
+            <SeatLegend tiers={tiers} seats={seats} now={now} />
+            <div className="rounded-2xl border-2 border-ink bg-cream p-3 sm:p-5">
+              <SeatMap tiers={tiers} seats={seats} now={now} />
+            </div>
+          </div>
+        </section>
+      )}
     </article>
   )
 }

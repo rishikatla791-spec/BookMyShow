@@ -83,6 +83,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"price_tiers": {
+                  Row: {
+                    "color": string,"event_id": string,"id": string,"name": string,"price_paise": number,"sort": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color"?: string,"event_id": string,"id"?: string,"name": string,"price_paise": number,"sort"?: number
+                  }
+                  Update: {
+                    "color"?: string,"event_id"?: string,"id"?: string,"name"?: string,"price_paise"?: number,"sort"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "price_tiers_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_url": string | null,"created_at": string,"full_name": string | null,"id": string,"org_name": string | null,"role": Database["public"]['Enums']["user_role"],"updated_at": string
@@ -96,6 +116,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"seats": {
+                  Row: {
+                    "booking_id": string | null,"event_id": string,"held_by": string | null,"held_until": string | null,"id": string,"row_label": string,"seat_number": number,"status": Database["public"]['Enums']["seat_status"],"tier_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_id"?: string | null,"event_id": string,"held_by"?: string | null,"held_until"?: string | null,"id"?: string,"row_label": string,"seat_number": number,"status"?: Database["public"]['Enums']["seat_status"],"tier_id": string
+                  }
+                  Update: {
+                    "booking_id"?: string | null,"event_id"?: string,"held_by"?: string | null,"held_until"?: string | null,"id"?: string,"row_label"?: string,"seat_number"?: number,"status"?: Database["public"]['Enums']["seat_status"],"tier_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "seats_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "seats_held_by_fkey"
+      columns: ["held_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "seats_tier_id_fkey"
+      columns: ["tier_id"]
+isOneToOne: false
+      referencedRelation: "price_tiers"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -167,10 +219,13 @@ isOneToOne: false
         to: "organizer_requests"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"save_seat_map":
+{ Args: { "p_event_id": string,"p_rows": Json,"p_tiers": Json }; Returns: Json
+                           }
           }
           Enums: {
-            "event_status": "draft"|"published"|"cancelled","request_status": "pending"|"approved"|"rejected","user_role": "attendee"|"organizer"|"admin"
+            "event_status": "draft"|"published"|"cancelled","request_status": "pending"|"approved"|"rejected","seat_status": "available"|"held"|"booked","user_role": "attendee"|"organizer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -290,7 +345,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "event_status": ["draft", "published", "cancelled"],"request_status": ["pending", "approved", "rejected"],"user_role": ["attendee", "organizer", "admin"]
+            "event_status": ["draft", "published", "cancelled"],"request_status": ["pending", "approved", "rejected"],"seat_status": ["available", "held", "booked"],"user_role": ["attendee", "organizer", "admin"]
           }
         }
 } as const
