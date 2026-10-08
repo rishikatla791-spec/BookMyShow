@@ -54,7 +54,13 @@ export function rowLabel(index: number) {
   return index < 26 ? String.fromCharCode(65 + index) : 'A' + String.fromCharCode(65 + index - 26)
 }
 
-export function fromPrice(tiers: { price_paise: number }[] | null | undefined) {
+/** "Free", "Free to ₹500", "₹300" or "from ₹150": never call a partly paid event free. */
+export function priceLabel(tiers: { price_paise: number }[] | null | undefined, formatPaise: (p: number) => string) {
   if (!tiers?.length) return null
-  return Math.min(...tiers.map((t) => t.price_paise))
+  const prices = tiers.map((t) => t.price_paise)
+  const min = Math.min(...prices)
+  const max = Math.max(...prices)
+  if (max === 0) return 'Free'
+  if (min === 0) return `Free to ${formatPaise(max)}`
+  return min === max ? formatPaise(min) : `from ${formatPaise(min)}`
 }

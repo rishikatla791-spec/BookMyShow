@@ -64,7 +64,7 @@ export function SalesDashboard() {
 
   return (
     <section className="mx-auto max-w-5xl">
-      <EditorHeader event={event.data} />
+      <EditorHeader event={event.data} onChange={event.reload} />
       <Folder tabs={editorTabs(id, 'sales')}>
         <div className="grid gap-8 p-6 sm:p-9">
           <div className="flex flex-wrap items-center justify-between gap-3">

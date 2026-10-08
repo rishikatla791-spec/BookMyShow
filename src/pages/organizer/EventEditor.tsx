@@ -11,6 +11,7 @@ import { fromLocalInput, toLocalInput } from '../../lib/format'
 import { resizeImage } from '../../lib/image'
 import { supabase } from '../../lib/supabase'
 import { editorTabs, useEvent } from '../../lib/eventHooks'
+import { useAsync } from '../../lib/useAsync'
 import { useNow } from '../../lib/useNow'
 
 /** Create (no id) or edit an event: details, banner, publish state. */
@@ -29,7 +30,7 @@ export function EventEditor() {
 
   return (
     <section className="mx-auto max-w-4xl">
-      <EditorHeader event={event.data ?? null} />
+      <EditorHeader event={event.data ?? null} onChange={event.reload} />
       <Folder tabs={editorTabs(id, 'details')}>
         <EventForm
           key={event.data?.id ?? 'new'}
@@ -44,27 +45,76 @@ export function EventEditor() {
   )
 }
 
-export function EditorHeader({ event }: { event: EventRow | null }) {
+export function EditorHeader({ event, onChange, refreshKey }: { event: EventRow | null; onChange?: () => void; refreshKey?: unknown }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <Link to="/organizer" className="tag bg-paper hover:bg-lemon">
-          ← Your events
-        </Link>
-        <h1 className="mt-4 truncate text-[2.75rem] sm:text-[4rem]">{event ? event.title : 'New event'}</h1>
-      </div>
-      {event && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className={`tag ${event.status === 'published' ? 'bg-mint' : event.status === 'cancelled' ? 'bg-danger-soft text-danger' : 'bg-paper'}`}>
-            {event.status}
-          </span>
-          {event.status !== 'draft' && (
-            <Link to={`/events/${event.id}`} className="btn btn-quiet min-h-10 px-4 text-sm">
-              <Roll>View page</Roll>
-            </Link>
-          )}
+    <>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <Link to="/organizer" className="tag bg-paper hover:bg-lemon">
+            ← Your events
+          </Link>
+          <h1 className="mt-4 truncate text-[2.75rem] sm:text-[4rem]">{event ? event.title : 'New event'}</h1>
         </div>
+        {event && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`tag ${event.status === 'published' ? 'bg-mint' : event.status === 'cancelled' ? 'bg-danger-soft text-danger' : 'bg-paper'}`}>
+              {event.status}
+            </span>
+            {event.status !== 'draft' && (
+              <Link to={`/events/${event.id}`} className="btn btn-quiet min-h-10 px-4 text-sm">
+                <Roll>View page</Roll>
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+      {event?.status === 'draft' && <PublishBar event={event} onChange={onChange} refreshKey={refreshKey} />}
+    </>
+  )
+}
+
+/**
+ * Drafts are visible only to their organizer, so every editor tab says so and offers the next
+ * step: add a seat map, or publish.
+ */
+function PublishBar({ event, onChange, refreshKey }: { event: EventRow; onChange?: () => void; refreshKey?: unknown }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const seats = useAsync(async () => {
+    const { count, error } = await supabase.from('seats').select('id', { count: 'exact', head: true }).eq('event_id', event.id)
+    if (error) throw error
+    return count ?? 0
+  }, [event.id, event.updated_at, refreshKey])
+
+  async function publish() {
+    setBusy(true)
+    setError(null)
+    const { error } = await supabase.from('events').update({ status: 'published' }).eq('id', event.id)
+    setBusy(false)
+    if (error) return setError(error.message)
+    onChange?.()
+  }
+
+  const ready = (seats.data ?? 0) > 0
+  return (
+    <div className={`mb-8 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-ink px-5 py-4 shadow-hard-sm ${ready ? 'bg-mint' : 'bg-lemon'}`} role="status">
+      <p className="min-w-0 flex-1 font-bold">
+        <span className="font-extrabold">Draft: only you can see this event.</span>{' '}
+        {seats.loading && seats.data === undefined ? '' : ready ? 'It has a seat map, so it is ready to go live.' : 'Next: add a seat map, then publish.'}
+      </p>
+      {ready ? (
+        <button type="button" className="btn btn-primary min-h-10" onClick={publish} disabled={busy}>
+          {busy && <span className="spinner" aria-hidden="true" />}
+          <Roll>Publish now</Roll>
+        </button>
+      ) : (
+        !seats.loading && (
+          <Link to={`/organizer/events/${event.id}/seats`} className="btn btn-quiet min-h-10">
+            <Roll>Add seat map</Roll>
+          </Link>
+        )
       )}
+      {error && <p className="w-full font-bold text-danger">{error}</p>}
     </div>
   )
 }

@@ -49,7 +49,7 @@ export function SeatMapEditor() {
 
   return (
     <section className="mx-auto max-w-5xl">
-      <EditorHeader event={event.data} />
+      <EditorHeader event={event.data} onChange={event.reload} refreshKey={map.data?.seats.length} />
       <Folder tabs={editorTabs(id, 'seats')}>
         <Builder
           key={id} // fresh draft per event; a save keeps the draft (it now matches the server)

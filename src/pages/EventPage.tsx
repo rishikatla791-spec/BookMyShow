@@ -7,7 +7,7 @@ import { Roll } from '../components/Roll'
 import { Sparkle, TicketStub } from '../components/TicketStub'
 import { findCategory } from '../lib/categories'
 import { formatLongDate, formatPaise, formatTime } from '../lib/format'
-import { fromPrice, isFree } from '../lib/seats'
+import { isFree, priceLabel } from '../lib/seats'
 import { useLiveSeatMap } from '../lib/useLiveSeatMap'
 import { useEvent } from '../lib/eventHooks'
 import { useNow } from '../lib/useNow'
@@ -44,7 +44,7 @@ export function EventPage() {
 
   const cat = findCategory(ev.category)
   const { tiers, seats } = map
-  const from = fromPrice(tiers)
+  const price = priceLabel(tiers, formatPaise)
   const seatsLeft = seats.filter((s) => isFree(s, now)).length
   const isOwner = session?.user.id === ev.organizer_id
   const past = new Date(ev.starts_at).getTime() < now
@@ -65,6 +65,15 @@ export function EventPage() {
           </Link>
         )}
       </div>
+
+      {ev.status === 'draft' && isOwner && (
+        <p role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border-2 border-ink bg-lemon px-5 py-4 font-bold shadow-hard-sm">
+          <span className="flex-1">This is a draft: only you can see this page. Publish it to put it on sale.</span>
+          <Link to={`/organizer/events/${ev.id}`} className="btn btn-primary min-h-10">
+            <Roll>Publish</Roll>
+          </Link>
+        </p>
+      )}
 
       {/* Big and whole: the banner keeps its 16:9 frame at every width. */}
       <div className="slab @container relative aspect-[16/9] max-h-[620px] w-full overflow-hidden">
@@ -100,7 +109,7 @@ export function EventPage() {
               <Sparkle className="absolute -right-4 -bottom-4 h-20 w-20 opacity-80" fill="var(--paper)" />
               <p className="tag bg-paper">Tickets</p>
               <p className="mt-3 font-display text-2xl font-extrabold tracking-tight">
-                {from === 0 ? 'Free entry' : `From ${formatPaise(from ?? 0)}`}
+                {price === 'Free' ? 'Free entry' : price && price.charAt(0).toUpperCase() + price.slice(1)}
               </p>
               <p className="mt-1 text-lg font-bold">{seatsLeft} of {seats.length} seats left</p>
             </div>
