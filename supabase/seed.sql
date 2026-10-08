@@ -1,0 +1,2 @@
+-- Local seed data runs after migrations on `supabase db reset`.
+-- Test users are created with the Auth admin API instead: `npm run seed` (scripts/seed.mjs).
