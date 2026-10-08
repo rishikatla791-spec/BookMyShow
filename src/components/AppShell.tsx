@@ -11,8 +11,9 @@ type NavItem = { to: string; label: string; end?: boolean }
 
 /** Links depend on who is signed in: attendees can ask to host, organizers manage, admins review. */
 function useNavItems(): NavItem[] {
-  const { profile } = useAuth()
+  const { profile, session } = useAuth()
   const items: NavItem[] = [{ to: '/', label: 'Events', end: true }]
+  if (session) items.push({ to: '/tickets', label: 'My tickets' })
   if (profile?.role === 'organizer' || profile?.role === 'admin') items.push({ to: '/organizer', label: 'Host' })
   else items.push({ to: '/organizer/request', label: 'Host events' })
   if (profile?.role === 'admin') items.push({ to: '/admin', label: 'Admin' })

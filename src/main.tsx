@@ -17,6 +17,7 @@ import { RequestAccess } from './pages/organizer/RequestAccess'
 import { SeatMapEditor } from './pages/organizer/SeatMapEditor'
 import { Profile } from './pages/Profile'
 import { Signup } from './pages/Signup'
+import { Tickets } from './pages/Tickets'
 
 const router = createBrowserRouter([
   {
@@ -31,6 +32,7 @@ const router = createBrowserRouter([
         children: [
           { path: '/profile', element: <Profile /> },
           { path: '/organizer/request', element: <RequestAccess /> },
+          { path: '/tickets', element: <Tickets /> },
         ],
       },
       {

@@ -6,6 +6,7 @@ import { compareRows, isFree, type Seat, type Tier } from '../lib/seats'
 import { supabase } from '../lib/supabase'
 import { useNow } from '../lib/useNow'
 import { Countdown } from './Countdown'
+import { PayButton } from './PayButton'
 import { Roll } from './Roll'
 import { SeatLegend, SeatMap } from './SeatMap'
 
@@ -20,15 +21,13 @@ type Props = {
   seats: Seat[]
   /** Re-read the seat map (after a hold, a release or a lost race). */
   reloadSeats: () => void
-  /** Rendered in the checkout bar while a hold is active (the pay button, from M6). */
-  checkout?: (hold: Hold, totalPaise: number, done: () => void) => React.ReactNode
 }
 
 /**
  * Pick up to 6 seats, hold them for 10 minutes. The hold lives in the database (hold_seats with
  * row locks), so reopening the tab restores it via my_holds().
  */
-export function SeatPicker({ eventId, onSale, tiers, seats, reloadSeats, checkout }: Props) {
+export function SeatPicker({ eventId, onSale, tiers, seats, reloadSeats }: Props) {
   const { session } = useAuth()
   const navigate = useNavigate()
   const now = useNow(1000)
@@ -169,12 +168,7 @@ export function SeatPicker({ eventId, onSale, tiers, seats, reloadSeats, checkou
                   <Roll>{holdActive ? 'Update hold' : `Hold ${picked.length} seat${picked.length > 1 ? 's' : ''}`}</Roll>
                 </button>
               )}
-              {sameAsHold && !checkout && <span className="tag bg-lemon">Checkout coming soon</span>}
-              {sameAsHold && checkout?.(hold!, total, () => {
-                setHold(null)
-                setSelected(new Set())
-                reloadSeats()
-              })}
+              {sameAsHold && <PayButton eventId={eventId} totalPaise={total} onError={(text) => setMessage({ tone: 'error', text })} />}
             </div>
           </div>
         </div>

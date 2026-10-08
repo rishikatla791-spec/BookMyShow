@@ -68,12 +68,14 @@ if (!count) {
 const { data: events } = await supabase.from('events').select('id, title, price_tiers(id)').eq('organizer_id', ids.organizer)
 for (const ev of events ?? []) {
   if (ev.price_tiers.length) continue
+  // The meetup is free: it exercises the no-payment path (create-order confirms it directly).
+  const free = ev.title === 'Design Systems Meetup'
   const { data: tiers } = await supabase
     .from('price_tiers')
     .insert([
-      { event_id: ev.id, name: 'Gold', price_paise: 50000, color: 'lemon', sort: 0 },
-      { event_id: ev.id, name: 'Silver', price_paise: 30000, color: 'lilac', sort: 1 },
-      { event_id: ev.id, name: 'Student', price_paise: 15000, color: 'mint', sort: 2 },
+      { event_id: ev.id, name: free ? 'Front' : 'Gold', price_paise: free ? 0 : 50000, color: 'lemon', sort: 0 },
+      { event_id: ev.id, name: free ? 'Middle' : 'Silver', price_paise: free ? 0 : 30000, color: 'lilac', sort: 1 },
+      { event_id: ev.id, name: free ? 'Back' : 'Student', price_paise: free ? 0 : 15000, color: 'mint', sort: 2 },
     ])
     .select('id, name')
     .throwOnError()

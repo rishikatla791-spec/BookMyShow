@@ -28,7 +28,9 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
       stampede test), 10-minute holds with a split-flap countdown, `pg_cron` frees expired holds every minute
 - [x] **5. Live seat map**: Realtime Postgres Changes patch seats in place (another browser sees a hold in ~0.4 s;
       payloads never include `held_by`), Presence shows "N people viewing", reload on reconnect
-- [ ] 6. Payments
+- [x] **6. Payments**: `create-order` prices held seats in Postgres (browser sends only the event id), Razorpay
+      Checkout, `confirm-payment` + `payment-webhook` (HMAC over the raw body) both call one idempotent
+      `confirm_booking()`; duplicates impossible (`unique(seat_id)`), late payments become refunds, free events skip payment
 - [ ] 7. Tickets
 - [ ] 8. Door check-in and dashboard
 - [ ] 9. Reminders, reviews, deploy

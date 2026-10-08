@@ -37,6 +37,32 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"bookings": {
+                  Row: {
+                    "amount_paise": number,"confirmed_at": string | null,"created_at": string,"currency": string,"event_id": string,"expires_at": string,"id": string,"razorpay_order_id": string | null,"razorpay_payment_id": string | null,"seat_ids": (string)[],"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paise": number,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id": string,"expires_at": string,"id"?: string,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null,"seat_ids": (string)[],"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "amount_paise"?: number,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"event_id"?: string,"expires_at"?: string,"id"?: string,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null,"seat_ids"?: (string)[],"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bookings_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bookings_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"events": {
                   Row: {
                     "banner_path": string | null,"cancelled_at": string | null,"category": string,"city": string,"created_at": string,"description": string,"first_sale_at": string | null,"fts": unknown,"host_name": string,"id": string,"organizer_id": string,"published_at": string | null,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string,"venue": string
@@ -130,6 +156,12 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
+      foreignKeyName: "seats_booking_fk"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "seats_event_id_fkey"
       columns: ["event_id"]
 isOneToOne: false
@@ -146,6 +178,50 @@ isOneToOne: false
       columns: ["tier_id"]
 isOneToOne: false
       referencedRelation: "price_tiers"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tickets": {
+                  Row: {
+                    "booking_id": string,"checked_in_at": string | null,"checked_in_by": string | null,"code": string,"created_at": string,"event_id": string,"id": string,"qr_path": string | null,"seat_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_id": string,"checked_in_at"?: string | null,"checked_in_by"?: string | null,"code"?: string,"created_at"?: string,"event_id": string,"id"?: string,"qr_path"?: string | null,"seat_id": string,"user_id": string
+                  }
+                  Update: {
+                    "booking_id"?: string,"checked_in_at"?: string | null,"checked_in_by"?: string | null,"code"?: string,"created_at"?: string,"event_id"?: string,"id"?: string,"qr_path"?: string | null,"seat_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tickets_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_checked_in_by_fkey"
+      columns: ["checked_in_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_seat_id_fkey"
+      columns: ["seat_id"]
+isOneToOne: true
+      referencedRelation: "seats"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tickets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -183,6 +259,31 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "events"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"confirm_booking":
+{ Args: { "p_amount_paise"?: number,"p_booking_id"?: string,"p_razorpay_order_id"?: string,"p_razorpay_payment_id"?: string }; Returns: string
+                           },
+"create_pending_booking":
+{ Args: { "p_event_id": string }; Returns: {
+              "amount_paise": number,
+"confirmed_at": string | null,
+"created_at": string,
+"currency": string,
+"event_id": string,
+"expires_at": string,
+"id": string,
+"razorpay_order_id": string | null,
+"razorpay_payment_id": string | null,
+"seat_ids": (string)[],
+"status": Database["public"]['Enums']["booking_status"],
+"updated_at": string,
+"user_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "bookings"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -239,7 +340,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "event_status": "draft"|"published"|"cancelled","request_status": "pending"|"approved"|"rejected","seat_status": "available"|"held"|"booked","user_role": "attendee"|"organizer"|"admin"
+            "booking_status": "pending"|"confirmed"|"expired"|"cancelled"|"refund_pending"|"refunded","event_status": "draft"|"published"|"cancelled","request_status": "pending"|"approved"|"rejected","seat_status": "available"|"held"|"booked","user_role": "attendee"|"organizer"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -359,7 +460,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "event_status": ["draft", "published", "cancelled"],"request_status": ["pending", "approved", "rejected"],"seat_status": ["available", "held", "booked"],"user_role": ["attendee", "organizer", "admin"]
+            "booking_status": ["pending", "confirmed", "expired", "cancelled", "refund_pending", "refunded"],"event_status": ["draft", "published", "cancelled"],"request_status": ["pending", "approved", "rejected"],"seat_status": ["available", "held", "booked"],"user_role": ["attendee", "organizer", "admin"]
           }
         }
 } as const
