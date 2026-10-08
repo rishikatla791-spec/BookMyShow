@@ -92,3 +92,22 @@ export async function publishWithSeats(client: Client, eventId: string, map = SM
   const { error } = await client.from('events').update({ status: 'published' }).eq('id', eventId)
   if (error) throw error
 }
+
+export const FREE_MAP = { tiers: [{ name: 'Free', price_paise: 0, color: 'mint' }], rows: [{ label: 'A', seats: 6, tier: 'Free' }] }
+
+/** A published free event and a confirmed booking through the real create-order function. */
+export async function bookFreeSeats(buyer: TestUser, opts: { organizer?: TestUser; eventId?: string; count?: number } = {}) {
+  let eventId = opts.eventId
+  const organizer = opts.organizer ?? (eventId ? undefined : await makeOrganizer())
+  if (!eventId) {
+    const { data: ev } = await organizer!.client.from('events').insert(sampleEvent()).select().single()
+    await publishWithSeats(organizer!.client, ev!.id, FREE_MAP)
+    eventId = ev!.id
+  }
+  const { data: free } = await buyer.client.from('seats').select('id').eq('event_id', eventId).eq('status', 'available').order('seat_number').limit(opts.count ?? 1)
+  await buyer.client.rpc('hold_seats', { p_event_id: eventId, p_seat_ids: free!.map((s) => s.id) }).throwOnError()
+  const { data, error } = await buyer.client.functions.invoke('create-order', { body: { event_id: eventId } })
+  if (error) throw error
+  const { data: tickets } = await buyer.client.from('tickets').select('id, code, seat_id').eq('booking_id', data.booking_id)
+  return { eventId: eventId!, organizer, bookingId: data.booking_id as string, tickets: tickets! }
+}

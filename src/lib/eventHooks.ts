@@ -12,12 +12,13 @@ export function useEvent(id: string | undefined) {
   }, [id])
 }
 
-export type EditorTab = 'details' | 'seats'
+export type EditorTab = 'details' | 'seats' | 'sales'
 
 export function editorTabs(id: string | undefined, active: EditorTab): FolderTab[] {
   if (!id) return [{ label: 'Details', to: '/organizer/events/new', active: true }]
   return [
     { label: 'Details', to: `/organizer/events/${id}`, active: active === 'details', tint: 'bg-lemon' },
     { label: 'Seat map', to: `/organizer/events/${id}/seats`, active: active === 'seats', tint: 'bg-mint' },
+    { label: 'Sales', to: `/organizer/events/${id}/sales`, active: active === 'sales', tint: 'bg-pink' },
   ]
 }

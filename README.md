@@ -33,7 +33,9 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
       `confirm_booking()`; duplicates impossible (`unique(seat_id)`), late payments become refunds, free events skip payment
 - [x] **7. Tickets**: QR PNGs (one per seat, encoding a random code) in a private bucket at `<user_id>/<ticket_id>.png`,
       signed URLs, ticket download as a 1080x1350 image, confirmation email via a trigger + `pg_net` + Resend
-- [ ] 8. Door check-in and dashboard
+- [x] **8. Door check-in and dashboard**: `check_in()` authorizes the organizer, then admits with one atomic
+      `UPDATE ... WHERE checked_in_at IS NULL` (8 simultaneous scans admit once); camera scanner (BarcodeDetector / jsQR)
+      with manual entry; live sales + check-in dashboard over Realtime; `cancel_event()` keeps records and emails holders
 - [ ] 9. Reminders, reviews, deploy
 
 ## Run it locally

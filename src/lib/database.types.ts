@@ -65,14 +65,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "banner_path": string | null,"cancelled_at": string | null,"category": string,"city": string,"created_at": string,"description": string,"first_sale_at": string | null,"fts": unknown,"host_name": string,"id": string,"organizer_id": string,"published_at": string | null,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string,"venue": string
+                    "banner_path": string | null,"cancel_notified_at": string | null,"cancelled_at": string | null,"category": string,"city": string,"created_at": string,"description": string,"first_sale_at": string | null,"fts": unknown,"host_name": string,"id": string,"organizer_id": string,"published_at": string | null,"starts_at": string,"status": Database["public"]['Enums']["event_status"],"title": string,"updated_at": string,"venue": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "banner_path"?: string | null,"cancelled_at"?: string | null,"category": string,"city": string,"created_at"?: string,"description"?: string,"first_sale_at"?: string | null,"fts"?: never,"host_name": string,"id"?: string,"organizer_id"?: string,"published_at"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string,"venue": string
+                    "banner_path"?: string | null,"cancel_notified_at"?: string | null,"cancelled_at"?: string | null,"category": string,"city": string,"created_at"?: string,"description"?: string,"first_sale_at"?: string | null,"fts"?: never,"host_name": string,"id"?: string,"organizer_id"?: string,"published_at"?: string | null,"starts_at": string,"status"?: Database["public"]['Enums']["event_status"],"title": string,"updated_at"?: string,"venue": string
                   }
                   Update: {
-                    "banner_path"?: string | null,"cancelled_at"?: string | null,"category"?: string,"city"?: string,"created_at"?: string,"description"?: string,"first_sale_at"?: string | null,"fts"?: never,"host_name"?: string,"id"?: string,"organizer_id"?: string,"published_at"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string,"venue"?: string
+                    "banner_path"?: string | null,"cancel_notified_at"?: string | null,"cancelled_at"?: string | null,"category"?: string,"city"?: string,"created_at"?: string,"description"?: string,"first_sale_at"?: string | null,"fts"?: never,"host_name"?: string,"id"?: string,"organizer_id"?: string,"published_at"?: string | null,"starts_at"?: string,"status"?: Database["public"]['Enums']["event_status"],"title"?: string,"updated_at"?: string,"venue"?: string
                   }
                   Relationships: [
                     {
@@ -239,6 +239,7 @@ isOneToOne: false
 "admin_unpublish_event":
 { Args: { "p_event_id": string }; Returns: {
               "banner_path": string | null,
+"cancel_notified_at": string | null,
 "cancelled_at": string | null,
 "category": string,
 "city": string,
@@ -262,6 +263,12 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"cancel_event":
+{ Args: { "p_event_id": string,"p_reason"?: string }; Returns: Json
+                           },
+"check_in":
+{ Args: { "p_code": string,"p_event_id": string }; Returns: Json
+                           },
 "confirm_booking":
 { Args: { "p_amount_paise"?: number,"p_booking_id"?: string,"p_razorpay_order_id"?: string,"p_razorpay_payment_id"?: string }; Returns: string
                            },
@@ -288,6 +295,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"event_stats":
+{ Args: { "p_event_id": string }; Returns: Json
+                           },
 "hold_seats":
 { Args: { "p_event_id": string,"p_seat_ids": (string)[] }; Returns: string
                            },

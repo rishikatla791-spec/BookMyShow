@@ -14,6 +14,8 @@ import { NotFound } from './pages/NotFound'
 import { EventEditor } from './pages/organizer/EventEditor'
 import { OrganizerHome } from './pages/organizer/OrganizerHome'
 import { RequestAccess } from './pages/organizer/RequestAccess'
+import { SalesDashboard } from './pages/organizer/SalesDashboard'
+import { Scanner } from './pages/organizer/Scanner'
 import { SeatMapEditor } from './pages/organizer/SeatMapEditor'
 import { Profile } from './pages/Profile'
 import { Signup } from './pages/Signup'
@@ -42,6 +44,8 @@ const router = createBrowserRouter([
           { path: '/organizer/events/new', element: <EventEditor /> },
           { path: '/organizer/events/:id', element: <EventEditor /> },
           { path: '/organizer/events/:id/seats', element: <SeatMapEditor /> },
+          { path: '/organizer/events/:id/sales', element: <SalesDashboard /> },
+          { path: '/organizer/events/:id/scan', element: <Scanner /> },
         ],
       },
       {
