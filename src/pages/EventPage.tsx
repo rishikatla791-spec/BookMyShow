@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { EventBanner } from '../components/EventCard'
 import { SeatPicker } from '../components/SeatPicker'
+import { Reviews } from '../components/Reviews'
 import { Roll } from '../components/Roll'
 import { Sparkle, TicketStub } from '../components/TicketStub'
 import { findCategory } from '../lib/categories'
@@ -132,6 +133,8 @@ export function EventPage() {
           />
         </section>
       )}
+
+      {ev.status !== 'draft' && <Reviews eventId={ev.id} />}
     </article>
   )
 }

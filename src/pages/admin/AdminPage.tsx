@@ -6,11 +6,11 @@ import { Folder } from '../../components/Folder'
 import { Roll } from '../../components/Roll'
 import { TicketStub } from '../../components/TicketStub'
 import type { Database } from '../../lib/database.types'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, formatPaise } from '../../lib/format'
 import { supabase } from '../../lib/supabase'
 import { useAsync } from '../../lib/useAsync'
 
-type Tab = 'requests' | 'events'
+type Tab = 'requests' | 'events' | 'stats'
 type RequestStatus = Database['public']['Enums']['request_status']
 
 export function AdminPage() {
@@ -22,9 +22,10 @@ export function AdminPage() {
         tabs={[
           { label: 'Requests', to: '/admin', active: tab === 'requests', tint: 'bg-lilac' },
           { label: 'Events', to: '/admin/events', active: tab === 'events', tint: 'bg-mint' },
+          { label: 'Stats', to: '/admin/stats', active: tab === 'stats', tint: 'bg-lemon' },
         ]}
       >
-        <div className="p-5 sm:p-8">{tab === 'events' ? <EventsTab /> : <RequestsTab />}</div>
+        <div className="p-5 sm:p-8">{tab === 'events' ? <EventsTab /> : tab === 'stats' ? <StatsTab /> : <RequestsTab />}</div>
       </Folder>
     </section>
   )
@@ -165,6 +166,55 @@ function EventsTab() {
             </li>
           ))}
         </ul>
+      )}
+    </div>
+  )
+}
+
+type PlatformStats = {
+  users: number
+  organizers: number
+  pending_requests: number
+  events: number
+  events_published: number
+  events_cancelled: number
+  tickets_sold: number
+  checked_in: number
+  revenue_paise: number
+  refunds_pending: number
+}
+
+function StatsTab() {
+  const stats = useAsync(async () => {
+    const { data, error } = await supabase.rpc('admin_platform_stats')
+    if (error) throw error
+    return data as unknown as PlatformStats
+  }, [])
+  const s = stats.data
+  if (stats.error) return <FormError message={stats.error.message} />
+  if (!s) return <div className="skeleton h-48" aria-busy="true" />
+  const cards: [string, string, string][] = [
+    ['Users', String(s.users), 'bg-lilac'],
+    ['Organizers', `${s.organizers}${s.pending_requests ? ` (+${s.pending_requests} waiting)` : ''}`, 'bg-mint'],
+    ['Events', `${s.events_published} live / ${s.events}`, 'bg-lemon'],
+    ['Tickets sold', String(s.tickets_sold), 'bg-pink'],
+    ['Checked in', String(s.checked_in), 'bg-paper'],
+    ['Revenue', formatPaise(s.revenue_paise), 'bg-tangerine'],
+  ]
+  return (
+    <div className="grid gap-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {cards.map(([label, value, tint]) => (
+          <div key={label} className={`slab p-5 ${tint}`}>
+            <p className="tag bg-paper">{label}</p>
+            <p className="mt-3 font-display text-4xl font-extrabold tracking-tight">{value}</p>
+          </div>
+        ))}
+      </div>
+      {(s.refunds_pending > 0 || s.events_cancelled > 0) && (
+        <p className="rounded-xl border-2 border-ink bg-lemon px-4 py-3 font-bold">
+          {s.events_cancelled} cancelled event{s.events_cancelled === 1 ? '' : 's'} · {s.refunds_pending} refund{s.refunds_pending === 1 ? '' : 's'} to process
+        </p>
       )}
     </div>
   )

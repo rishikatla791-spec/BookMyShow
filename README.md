@@ -6,8 +6,8 @@ Supabase: Postgres (RLS, functions, triggers, pg_cron), Auth, Storage, Realtime 
 
 **Live:** https://bookmyshow-chi-umber.vercel.app
 
-Stack: React 19 + TypeScript (Vite), Tailwind v4, supabase-js v2, Supabase CLI, Vitest. Razorpay (test mode) and
-Resend arrive in later milestones.
+Stack: React 19 + TypeScript (Vite), Tailwind v4, supabase-js v2, Supabase CLI, Edge Functions on
+`@supabase/server`, Razorpay (test mode), Resend, Vitest (79 integration tests against the local stack).
 
 **Design:** neo-brutalist fest. Cream dot-grid paper, 2px ink outlines, hard offset shadows, candy tier colours,
 Bricolage Grotesque + Plus Jakarta Sans + Space Mono. Interactions: buttons that land on their shadow, a sliding
@@ -36,7 +36,49 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
 - [x] **8. Door check-in and dashboard**: `check_in()` authorizes the organizer, then admits with one atomic
       `UPDATE ... WHERE checked_in_at IS NULL` (8 simultaneous scans admit once); camera scanner (BarcodeDetector / jsQR)
       with manual entry; live sales + check-in dashboard over Realtime; `cancel_event()` keeps records and emails holders
-- [ ] 9. Reminders, reviews, deploy
+- [x] **9. Reminders, reviews, deploy**: hourly `pg_cron` -> `pg_net` -> `send-reminders` (each booking reminded
+      once, 22-24 h before), reviews only from attendees whose ticket was scanned (RLS), admin platform totals,
+      everything deployed (10 migrations, 6 Edge Functions, Vercel)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["React app (Vercel)"]
+    UI[Pages + seat map]
+  end
+  subgraph Supabase
+    Auth[Auth: email + Google]
+    PG[(Postgres: RLS, RPCs, triggers)]
+    RT[Realtime: seat changes + presence]
+    ST[Storage: banners public, tickets private]
+    subgraph Fn["Edge Functions"]
+      CO[create-order]
+      CP[confirm-payment]
+      WH[payment-webhook]
+      EM[send-ticket-email]
+      RM[send-reminders]
+      NC[notify-cancellation]
+    end
+    CRON[pg_cron] -->|every minute| PG
+    CRON -->|hourly| NET[pg_net]
+    PG -->|booking confirmed / event cancelled| NET
+    NET -->|x-internal-secret from Vault| EM & RM & NC
+  end
+  RZ[Razorpay]
+  RS[Resend]
+  UI -->|publishable key + user JWT| Auth & PG & ST
+  RT -->|postgres_changes, presence| UI
+  UI -->|event_id only| CO --> RZ
+  UI -->|checkout signature| CP
+  RZ -->|HMAC-signed webhook| WH
+  CO & CP & WH -->|confirm_booking, QR PNGs| PG & ST
+  EM & RM & NC --> RS
+```
+
+The rule that holds it together: the browser only ever asks. Prices, seat ownership, roles and check-ins are
+decided in Postgres (grants + RLS + security definer functions); Edge Functions add what Postgres cannot do alone
+(talk to Razorpay and Resend, verify signatures, draw QR codes).
 
 ## Run it locally
 
@@ -78,6 +120,31 @@ secret belongs there; it is deliberately not declared in the file, so `config pu
 Vercel builds `main` on every push. The build reads `.env.production`, which holds the project URL and the
 **publishable** key (public by design). The secret key lives only in Edge Function secrets and local scripts.
 
+Edge Functions and their secrets:
+
+```bash
+npx supabase functions deploy           # all functions; verify_jwt is off, each checks auth itself
+npx supabase secrets set RAZORPAY_KEY_ID=rzp_test_... RAZORPAY_KEY_SECRET=... RAZORPAY_WEBHOOK_SECRET=...
+npx supabase secrets set RESEND_API_KEY=re_... "MAIL_FROM=SeatSync <onboarding@resend.dev>"
+```
+
+| Function | Auth | Called by |
+| --- | --- | --- |
+| `create-order` | signed-in user | the Pay button (sends only `event_id`) |
+| `confirm-payment` | signed-in user | the browser after Razorpay Checkout succeeds |
+| `payment-webhook` | none, HMAC signature | Razorpay (`payment.captured`, `order.paid`) |
+| `send-ticket-email` | internal secret | Postgres trigger via `pg_net` when a booking is confirmed |
+| `send-reminders` | internal secret | `pg_cron` every hour via `pg_net` |
+| `notify-cancellation` | internal secret | `cancel_event()` via `pg_net` |
+
+Razorpay webhook (Dashboard -> Account & Settings -> Webhooks, test mode): URL
+`https://crnwaudoegozqneiylsf.supabase.co/functions/v1/payment-webhook`, events `payment.captured` and `order.paid`,
+secret = `RAZORPAY_WEBHOOK_SECRET`. Test card: 4111 1111 1111 1111, any future expiry, any CVV.
+
+Once per environment, Postgres needs to know where the functions are (Vault, not migrations):
+`functions_url` and `internal_function_secret` (the same value as the `INTERNAL_FUNCTION_SECRET` function
+secret). The local values are in `supabase/seed.sql`.
+
 ## Rules this codebase keeps
 
 - Every schema change is a migration in `supabase/migrations`.
@@ -116,8 +183,21 @@ seat column except those two, so `select held_by` (or `select *`) fails with `42
 so the live seat map in M5 cannot leak holders either, with no second object to keep in sync. Your own holds come
 from a `my_holds()` function instead.
 
-**4. What happens to tickets and bookings when an organizer cancels an event?** *(decided now, built in M8/stretch)*
-Nothing is deleted. The event gets `status = 'cancelled'`, its bookings move to `cancelled` (or `refund_pending`
-once refunds exist), and tickets stay so holders keep a record and refunds can be traced to payments. Foreign keys
-from bookings and tickets to events use `on delete restrict`, so an accidental hard delete fails instead of
-cascading away payment history.
+**4. What happens to tickets and bookings when an organizer cancels an event?**
+Nothing is deleted. `cancel_event()` sets the event to `cancelled`, moves paid bookings to `refund_pending` and
+free ones to `cancelled`, releases open holds and pending bookings, and leaves every ticket in place so holders keep
+a record and refunds can be traced to payments. Cancelled tickets can no longer be checked in. Foreign keys from
+bookings and tickets to events are `on delete restrict`, so an accidental hard delete fails instead of cascading
+away payment history. Holders are emailed by `notify-cancellation` (via `pg_net`).
+
+## The hard problems, and where they are solved
+
+| Problem | Where | Proof |
+| --- | --- | --- |
+| Two people, one seat | `hold_seats()`: `FOR UPDATE` in id order, check, then write; raise = nothing changes | `tests/m4-holds.test.ts`: 2-way race, 50-way stampede, opposite-order overlap (no deadlock) |
+| Never trust the price | `create_pending_booking()` sums tier prices of the caller's held seats | `tests/m6-payments.test.ts`: client "amount: 1" ignored |
+| Trusting the webhook | `payment-webhook` HMAC-SHA256 over the raw body, constant-time compare | forged, missing and tampered signatures -> 401 |
+| The same webhook twice | `confirm_booking()` locks the booking, `unique(seat_id)` on tickets | webhook x3 -> same tickets |
+| Holds that never get paid | `pg_cron` every minute; Realtime shows the seat come back | cron job test + verified freeing an abandoned hold |
+| A ticket used once, by the right person | `check_in()`: organizer check, then one atomic conditional UPDATE | `tests/m8-check-in.test.ts`: 8 concurrent scans admit once |
+| Private QR images | `tickets/<user_id>/<ticket_id>.png`, owner-only storage policy, signed URLs | `tests/m7-tickets.test.ts`: user A cannot sign, download, list or fetch B's QR |

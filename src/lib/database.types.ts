@@ -39,14 +39,14 @@ export type Database = {
                   ]
                 },"bookings": {
                   Row: {
-                    "amount_paise": number,"confirmed_at": string | null,"created_at": string,"currency": string,"email_sent_at": string | null,"event_id": string,"expires_at": string,"id": string,"razorpay_order_id": string | null,"razorpay_payment_id": string | null,"seat_ids": (string)[],"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"user_id": string
+                    "amount_paise": number,"confirmed_at": string | null,"created_at": string,"currency": string,"email_sent_at": string | null,"event_id": string,"expires_at": string,"id": string,"razorpay_order_id": string | null,"razorpay_payment_id": string | null,"reminder_sent_at": string | null,"seat_ids": (string)[],"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_paise": number,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"email_sent_at"?: string | null,"event_id": string,"expires_at": string,"id"?: string,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null,"seat_ids": (string)[],"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"user_id": string
+                    "amount_paise": number,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"email_sent_at"?: string | null,"event_id": string,"expires_at": string,"id"?: string,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null,"reminder_sent_at"?: string | null,"seat_ids": (string)[],"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "amount_paise"?: number,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"email_sent_at"?: string | null,"event_id"?: string,"expires_at"?: string,"id"?: string,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null,"seat_ids"?: (string)[],"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"user_id"?: string
+                    "amount_paise"?: number,"confirmed_at"?: string | null,"created_at"?: string,"currency"?: string,"email_sent_at"?: string | null,"event_id"?: string,"expires_at"?: string,"id"?: string,"razorpay_order_id"?: string | null,"razorpay_payment_id"?: string | null,"reminder_sent_at"?: string | null,"seat_ids"?: (string)[],"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -143,6 +143,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"reviews": {
+                  Row: {
+                    "body": string,"created_at": string,"event_id": string,"id": string,"rating": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body"?: string,"created_at"?: string,"event_id": string,"id"?: string,"rating": number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"event_id"?: string,"id"?: string,"rating"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reviews_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reviews_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"seats": {
                   Row: {
                     "booking_id": string | null,"event_id": string,"held_by": string | null,"held_until": string | null,"id": string,"row_label": string,"seat_number": number,"status": Database["public"]['Enums']["seat_status"],"tier_id": string
@@ -236,6 +262,9 @@ isOneToOne: false
               "avatar_url": string,"created_at": string,"email": string,"full_name": string,"id": string,"note": string,"org_name": string,"reviewed_at": string,"status": Database["public"]['Enums']["request_status"],"user_id": string
             }[]
                            },
+"admin_platform_stats":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_unpublish_event":
 { Args: { "p_event_id": string }; Returns: {
               "banner_path": string | null,
@@ -284,6 +313,7 @@ isOneToOne: false
 "id": string,
 "razorpay_order_id": string | null,
 "razorpay_payment_id": string | null,
+"reminder_sent_at": string | null,
 "seat_ids": (string)[],
 "status": Database["public"]['Enums']["booking_status"],
 "updated_at": string,
@@ -295,6 +325,11 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"event_reviews":
+{ Args: { "p_event_id": string }; Returns: {
+              "author": string,"avatar_url": string,"body": string,"created_at": string,"id": string,"mine": boolean,"rating": number
+            }[]
+                           },
 "event_stats":
 { Args: { "p_event_id": string }; Returns: Json
                            },
