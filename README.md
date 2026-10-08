@@ -38,7 +38,7 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
       with manual entry; live sales + check-in dashboard over Realtime; `cancel_event()` keeps records and emails holders
 - [x] **9. Reminders, reviews, deploy**: hourly `pg_cron` -> `pg_net` -> `send-reminders` (each booking reminded
       once, 22-24 h before), reviews only from attendees whose ticket was scanned (RLS), admin platform totals,
-      everything deployed (10 migrations, 6 Edge Functions, Vercel)
+      everything deployed (9 migrations, 6 Edge Functions, Vercel)
 
 ## Architecture
 
