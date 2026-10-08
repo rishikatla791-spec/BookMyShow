@@ -186,6 +186,20 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"hold_seats":
+{ Args: { "p_event_id": string,"p_seat_ids": (string)[] }; Returns: string
+                           },
+"my_holds":
+{ Args: { "p_event_id": string }; Returns: {
+              "held_until": string,"seat_id": string
+            }[]
+                           },
+"release_expired_holds":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
+"release_my_holds":
+{ Args: { "p_event_id": string }; Returns: number
+                           },
 "request_organizer":
 { Args: { "p_note"?: string,"p_org_name": string }; Returns: {
               "created_at": string,

@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { EventBanner } from '../components/EventCard'
-import { SeatLegend, SeatMap } from '../components/SeatMap'
+import { SeatPicker } from '../components/SeatPicker'
 import { Roll } from '../components/Roll'
 import { Sparkle, TicketStub } from '../components/TicketStub'
 import { findCategory } from '../lib/categories'
@@ -113,12 +113,13 @@ export function EventPage() {
           <h2 id="seats-heading" className="mb-5 text-[2.25rem] sm:text-[3rem]">
             Seats
           </h2>
-          <div className="slab grid gap-5 p-4 sm:p-6">
-            <SeatLegend tiers={tiers} seats={seats} now={now} />
-            <div className="rounded-2xl border-2 border-ink bg-cream p-3 sm:p-5">
-              <SeatMap tiers={tiers} seats={seats} now={now} />
-            </div>
-          </div>
+          <SeatPicker
+            eventId={ev.id}
+            onSale={ev.status === 'published' && !past}
+            tiers={tiers}
+            seats={seats}
+            reloadSeats={map.reload}
+          />
         </section>
       )}
     </article>

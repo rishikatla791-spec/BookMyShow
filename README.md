@@ -24,7 +24,8 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
       full-text search, city/date/category filters, banner uploads, admin unpublish
 - [x] **3. Seat maps and tiers**: price tiers (integer paise), `save_seat_map()` builds a whole map in one RPC
       (10 x 20 = 200 rows, one INSERT over `generate_series`), live preview builder, public seat map
-- [ ] 4. Holding seats
+- [x] **4. Holding seats**: `hold_seats()` locks rows `FOR UPDATE` in id order (race and deadlock safe, 50-way
+      stampede test), 10-minute holds with a split-flap countdown, `pg_cron` frees expired holds every minute
 - [ ] 5. Live seat map
 - [ ] 6. Payments
 - [ ] 7. Tickets
