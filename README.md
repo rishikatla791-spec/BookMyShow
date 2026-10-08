@@ -198,6 +198,26 @@ a record and refunds can be traced to payments. Cancelled tickets can no longer 
 bookings and tickets to events are `on delete restrict`, so an accidental hard delete fails instead of cascading
 away payment history. Holders are emailed by `notify-cancellation` (via `pg_net`).
 
+## Security checklist
+
+Already in place: RLS on every table, column grants (role lock, hidden `held_by`), helpers in a non-exposed
+`private` schema, security definer RPCs that authorize the caller and pin `search_path`, owner-folder storage
+policies, a private QR bucket with signed URLs, HMAC-verified webhooks, Vault-held internal secret, only the
+publishable key in the frontend. `npx supabase db advisors --linked --type security` reports no errors; its
+`*_security_definer_function_executable` warnings are the intentional RPCs above (each is covered by tests).
+
+**CAPTCHA (Cloudflare Turnstile) on email sign-up and sign-in.** The forms already send a token when a site key
+is configured. Turning it on, in this order:
+1. Cloudflare dashboard -> Turnstile -> Add widget, hostnames `bookmyshow-chi-umber.vercel.app` (and `localhost`).
+2. Put the **site key** (public) in `.env.production` as `VITE_TURNSTILE_SITE_KEY` and deploy.
+3. Supabase -> Authentication -> Attack Protection -> enable CAPTCHA -> Turnstile -> paste the **secret key**.
+
+Doing step 3 before step 2 would lock out email sign-ins (Google sign-in is not affected). Locally, Cloudflare's
+test keys (`1x00000000000000000000AA` / `1x0000000000000000000000000000000AA`) let you try it end to end.
+
+Before real users: enable MFA on the Supabase account, Resend as SMTP + "Confirm email" back on, remove
+`DEMO_PAYMENTS`, and a plan with backups.
+
 ## The hard problems, and where they are solved
 
 | Problem | Where | Proof |

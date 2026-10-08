@@ -213,6 +213,10 @@ token_verifications = 30
 web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
+# SeatSync: CAPTCHA is switched on in the hosted dashboard (Authentication -> Attack Protection ->
+# Turnstile), where its secret lives; it is deliberately not declared here so `config push` leaves it
+# alone and local tests can sign users up without a token. Cloudflare test secret for local trials:
+# 1x0000000000000000000000000000000AA (always passes), site key 1x00000000000000000000AA.
 # [auth.captcha]
 # enabled = true
 # provider = "hcaptcha"

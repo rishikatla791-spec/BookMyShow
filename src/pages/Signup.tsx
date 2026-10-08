@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { AuthCard, FormError, GoogleButton } from '../components/AuthCard'
+import { Captcha } from '../components/Captcha'
 import { Roll } from '../components/Roll'
+import { TURNSTILE_SITE_KEY } from '../lib/captcha'
 import { safeNext } from '../lib/nav'
 import { supabase } from '../lib/supabase'
 
@@ -13,6 +15,9 @@ export function Signup() {
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [resetKey, setResetKey] = useState(0)
+  const waitingForCaptcha = Boolean(TURNSTILE_SITE_KEY) && !captchaToken
   const [confirmEmail, setConfirmEmail] = useState<string | null>(null)
 
   if (session) return <Navigate to={next} replace />
@@ -30,9 +35,11 @@ export function Signup() {
       options: {
         data: { full_name: String(form.get('full_name')).trim() },
         emailRedirectTo: `${window.location.origin}${next}`,
+        captchaToken: captchaToken ?? undefined,
       },
     })
     setBusy(false)
+    setResetKey((k) => k + 1) // tokens are single-use
     if (error) setError(error.message)
     else if (!data.session) setConfirmEmail(email) // project requires email confirmation
     else navigate(next, { replace: true })
@@ -65,7 +72,8 @@ export function Signup() {
           <span>Password</span>
           <input className="input" name="password" type="password" autoComplete="new-password" minLength={6} placeholder="6+ characters" required />
         </label>
-        <button className="btn btn-primary mt-2 w-full" disabled={busy}>
+        <Captcha onToken={setCaptchaToken} resetKey={resetKey} />
+        <button className="btn btn-primary mt-2 w-full" disabled={busy || waitingForCaptcha}>
           {busy ? <span className="spinner" aria-hidden="true" /> : null}
           <Roll>Create account</Roll>
         </button>
