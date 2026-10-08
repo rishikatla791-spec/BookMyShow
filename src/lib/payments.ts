@@ -1,10 +1,24 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 
+export type DemoOrder = {
+  demo: true
+  free?: false
+  booking_id: string
+  order_id: string
+  amount: number
+  currency: string
+  expires_at: string
+  event_title: string
+  email: string | null
+}
+
 type CreateOrderResponse =
-  | { free: true; booking_id: string; status: string }
+  | { free: true; demo?: false; booking_id: string; status: string }
+  | DemoOrder
   | {
       free?: false
+      demo?: false
       booking_id: string
       order_id: string
       amount: number
@@ -62,19 +76,34 @@ async function waitForConfirmation(bookingId: string, ms = 20_000) {
 }
 
 export type CheckoutResult = { bookingId: string }
+export type RazorpayOrder = Exclude<CreateOrderResponse, { free: true } | DemoOrder>
 
 /**
- * Starts checkout for the seats the user holds on this event. The browser sends only the event
- * id: the amount comes back from create-order, computed in Postgres.
+ * Step 1 of checkout for the seats the user holds on this event. The browser sends only the event
+ * id; the server decides the amount and the provider (free, Razorpay, or the built-in test checkout).
  */
-export async function checkout(eventId: string, onWindowClosed: () => void): Promise<CheckoutResult | null> {
+export async function createOrder(eventId: string): Promise<CreateOrderResponse> {
   const { data, error } = await supabase.functions.invoke<CreateOrderResponse>('create-order', { body: { event_id: eventId } })
   if (error || !data) throw new Error(await functionError(error))
-  if (data.free) return { bookingId: data.booking_id }
+  return data
+}
 
+/** Built-in test checkout: the demo-payment function checks the test card and confirms. */
+export async function payDemo(orderId: string, card: { number: string; expiry: string; cvv: string }) {
+  const { data, error } = await supabase.functions.invoke<{ booking_id: string; status: string }>('demo-payment', {
+    body: { order_id: orderId, card_number: card.number, expiry: card.expiry, cvv: card.cvv },
+  })
+  if (error || !data) throw new Error(await functionError(error))
+  if (data.status !== 'confirmed' && data.status !== 'already_confirmed') {
+    throw new Error('Those seats were taken before your payment arrived. Nothing was charged.')
+  }
+  return { bookingId: data.booking_id }
+}
+
+/** Step 2 with Razorpay: opens Razorpay Checkout for a server-created order. */
+export async function openRazorpay(order: RazorpayOrder, onWindowClosed: () => void): Promise<CheckoutResult | null> {
   await loadCheckoutScript()
   if (!window.Razorpay) throw new Error('The payment window did not load')
-  const order = data
 
   return new Promise<CheckoutResult | null>((resolve, reject) => {
     const rzp = new window.Razorpay!({

@@ -90,7 +90,7 @@ describe('M6: the price comes from the server', () => {
     expect(confirm.error?.code).toBe('42501')
   })
 
-  it('create-order needs a signed-in user and refuses paid orders until Razorpay is configured', async () => {
+  it('create-order needs a signed-in user and always charges the server price', async () => {
     const { eventId, seats } = await liveEvent()
     const anonymous = await fetch(fn('create-order'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event_id: eventId }) })
     expect(anonymous.status).toBe(401)
@@ -98,14 +98,9 @@ describe('M6: the price comes from the server', () => {
     const buyer = await signUp()
     await buyer.client.rpc('hold_seats', { p_event_id: eventId, p_seat_ids: [seats[0].id] })
     const { data, error } = await buyer.client.functions.invoke('create-order', { body: { event_id: eventId, amount: 1 } })
-    if (process.env.RAZORPAY_CONFIGURED) {
-      expect(error).toBeNull()
-      expect(data.amount).toBe(50000) // never the "amount: 1" the client sent
-    } else {
-      expect(error).not.toBeNull()
-      const res = (error as { context?: Response }).context
-      expect(res?.status).toBe(503)
-    }
+    // Locally there are no Razorpay keys and DEMO_PAYMENTS is on: a built-in test order.
+    expect(error).toBeNull()
+    expect(data).toMatchObject({ demo: true, amount: 50000 }) // never the "amount: 1" the client sent
   })
 
   it('free seats are confirmed immediately with tickets', async () => {

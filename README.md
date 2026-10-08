@@ -7,7 +7,7 @@ Supabase: Postgres (RLS, functions, triggers, pg_cron), Auth, Storage, Realtime 
 **Live:** https://bookmyshow-chi-umber.vercel.app
 
 Stack: React 19 + TypeScript (Vite), Tailwind v4, supabase-js v2, Supabase CLI, Edge Functions on
-`@supabase/server`, Razorpay (test mode), Resend, Vitest (79 integration tests against the local stack).
+`@supabase/server`, Razorpay (test mode), Resend, Vitest (integration tests against the local stack).
 
 **Design:** neo-brutalist fest. Cream dot-grid paper, 2px ink outlines, hard offset shadows, candy tier colours,
 Bricolage Grotesque + Plus Jakarta Sans + Space Mono. Interactions: buttons that land on their shadow, a sliding
@@ -38,7 +38,7 @@ search bar, split-flap seat codes and a ticket mascot that watches your cursor (
       with manual entry; live sales + check-in dashboard over Realtime; `cancel_event()` keeps records and emails holders
 - [x] **9. Reminders, reviews, deploy**: hourly `pg_cron` -> `pg_net` -> `send-reminders` (each booking reminded
       once, 22-24 h before), reviews only from attendees whose ticket was scanned (RLS), admin platform totals,
-      everything deployed (9 migrations, 6 Edge Functions, Vercel)
+      everything deployed (migrations, 7 Edge Functions, Vercel)
 
 ## Architecture
 
@@ -133,9 +133,17 @@ npx supabase secrets set RESEND_API_KEY=re_... "MAIL_FROM=SeatSync <onboarding@r
 | `create-order` | signed-in user | the Pay button (sends only `event_id`) |
 | `confirm-payment` | signed-in user | the browser after Razorpay Checkout succeeds |
 | `payment-webhook` | none, HMAC signature | Razorpay (`payment.captured`, `order.paid`) |
+| `demo-payment` | signed-in user | the built-in test checkout (only while Razorpay is not configured) |
 | `send-ticket-email` | internal secret | Postgres trigger via `pg_net` when a booking is confirmed |
 | `send-reminders` | internal secret | `pg_cron` every hour via `pg_net` |
 | `notify-cancellation` | internal secret | `cancel_event()` via `pg_net` |
+
+**Test payments without Razorpay.** While `RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET` are not set and the
+`DEMO_PAYMENTS` secret is `on`, the Pay button opens a built-in "Test payment" card sheet instead of Razorpay.
+`4111 1111 1111 1111` succeeds, `4000 0000 0000 0002` declines, any future expiry, any 3-digit CVV. The amount still
+comes from `create_pending_booking()`, the order is created on the server, and `demo-payment` (signed-in owner only)
+settles it through the same idempotent `confirm_booking()`. Bookings record `payment_provider = 'demo'`. As soon as
+Razorpay keys exist, real Razorpay test checkout takes over and `demo-payment` refuses every call.
 
 Razorpay webhook (Dashboard -> Account & Settings -> Webhooks, test mode): URL
 `https://crnwaudoegozqneiylsf.supabase.co/functions/v1/payment-webhook`, events `payment.captured` and `order.paid`,
